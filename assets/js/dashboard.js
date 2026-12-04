@@ -88,7 +88,7 @@ window.addEventListener('load', function(){
   document.getElementById('hdr-t1').textContent = sector.label + ' Demand Intelligence';
   document.getElementById('hdr-t2').textContent =
     (APP.region ? APP.region.label : 'Germany') + ' · ' + (sector.source || 'StepStone Germany');
-  document.getElementById('map-head').textContent = sector.label + ' Vacancies Across ' + (APP.region? APP.region.label : 'Germany');
+  document.getElementById('map-head').textContent = sector.label + ' Job Postings Across ' + (APP.region? APP.region.label : 'Germany');
   document.getElementById('foot-sector').textContent = sector.label;
   applyCatTerms();
   document.title = 'GATI · ' + sector.label + ' Demand Intelligence';
@@ -168,15 +168,23 @@ function populateFilters(){
 }
 
 function fillDataBanner(){
-  /* Source, dates and counts now sit in the data note above every tab, so the
-     Overview banner keeps only the snapshot timeline. */
-  var el = document.getElementById('data-banner');
-  var html = snapshotTimeline(DATA.meta);
-  el.innerHTML = html; el.hidden = !html;
+  /* The snapshot timeline now sits inside the folded Data notes panel. */
+  var t = document.getElementById('dn-toggle'); if (t) t.hidden = false;
   markUnvalidated(document);
 }
 
-/* ---- data note above every tab --------------------------------------------
+/* Data notes open and close from the toggle at the end of the tab bar and
+   stay as the visitor left them while they move between tabs. */
+function toggleDataNote(force){
+  var el = document.getElementById('data-note'), t = document.getElementById('dn-toggle');
+  if (!el || !t) return;
+  var open = typeof force === 'boolean' ? force : el.hidden;
+  el.hidden = !open;
+  t.setAttribute('aria-expanded', open ? 'true' : 'false');
+  t.classList.toggle('open', open);
+}
+
+/* ---- data notes (folded panel under the tab bar) ---------------------------
    PRD (agreed and proposed requirements): every page states the source,
    collection dates, number of postings, filters applied, what was left out,
    and the known limitations. Figures are job postings, never "live" and never
@@ -211,36 +219,37 @@ function renderDataNote(){
   var indicative = unique < MIN_VALID_POSTINGS;
 
   el.innerHTML =
-    '<div class="dn-row">' +
-      '<span><b>GATI analysis of '+esc(src)+' job postings</b></span><span class="dn-sep">|</span>' +
-      '<span>Posted '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+', collected '+fullDate(m.collectedOn)+'</span><span class="dn-sep">|</span>' +
-      '<span><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings counted</span>' +
-      '<span class="dn-pill dn-pill-note" title="A fixed collection of past postings. The figures do not update in real time.">Snapshot, not live</span>' +
-      (indicative ? '<span class="dn-pill dn-pill-warn" title="GATI treats sector figures as valid only with at least '+fmt(MIN_VALID_POSTINGS)+
-        ' postings for that sector and country, after duplicates are removed. This sector has '+fmt(unique)+' counted postings.">Indicative: below '+fmt(MIN_VALID_POSTINGS)+' postings</span>' : '') +
+    '<div class="dn-grid">' +
+    '<div class="dn-main">' +
+      '<div class="dn-row"><b>GATI analysis of '+esc(src)+' job postings</b>' +
+        '<span class="dn-pill dn-pill-note">Snapshot, not live</span>' +
+        (indicative ? '<span class="dn-pill dn-pill-warn">Indicative</span>' : '') + '</div>' +
+      '<dl class="dn-facts">' +
+        '<div><dt>Posted</dt><dd>'+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+'</dd></div>' +
+        '<div><dt>Collected</dt><dd>'+fullDate(m.collectedOn)+', once</dd></div>' +
+        '<div><dt>Counted</dt><dd><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings loaded</dd></div>' +
+        '<div><dt>Filters</dt><dd>'+esc(filt)+'</dd></div>' +
+        (excl.length ? '<div><dt>Left out</dt><dd>'+excl.join('<br>')+'</dd></div>' : '') +
+      '</dl>' +
+      snapshotTimeline(m) +
     '</div>' +
-    '<div class="dn-excl">Filters: '+esc(filt)+'. ' +
-      (excl.length ? 'Left out under the publication rules: '+excl.join(', ')+'.' : 'No postings left out.') +
-    '</div>' +
-    '<details><summary>Read before using these figures</summary><ul>' +
+    '<div class="dn-side"><div class="dn-h">Read before using these figures</div><ul>' +
       '<li><b>Job postings, not vacancies.</b> One posting can cover several openings, and one opening can be advertised more than once.</li>' +
       '<li><b>Advertised demand on one job board.</b> The figures show what employers advertised on '+esc(src)+'. They do not measure hires, wages, '+
         'whether vacancies were filled, or recruitment through agencies, government programmes or employers\u2019 own overseas channels.</li>' +
-      '<li><b>A fixed snapshot.</b> Postings were published '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+' and collected once.</li>' +
       (indicative ? '<li><b>Indicative only.</b> This sector has '+fmt(unique)+' counted postings, below the '+fmt(MIN_VALID_POSTINGS)+'-posting threshold GATI uses for valid sector figures.</li>' : '') +
-      '<li><b>Not yet validated by state, city or employer type.</b> Views marked <span class="rel-tag" style="margin:0">Not yet validated</span> have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
-      '<li><b>Visa and language signals are experimental.</b> They are detected by keyword rules and their accuracy has not yet been measured.</li>' +
-      '<li><b>Sector scope.</b> Only postings in '+esc(s.label.toLowerCase())+' occupations (ISCO-08 groups '+esc(scopeTxt)+') are counted. '+
-        'The search also returned postings in other occupations, which are left out and counted above.</li>' +
+      '<li><b>Sector scope.</b> Only postings in '+esc(s.label.toLowerCase())+' occupations (ISCO-08 groups '+esc(scopeTxt)+') are counted.</li>' +
       (lvTot ? '<li><b>Occupation coding.</b> '+pct(lv.unit,lvTot)+'% of loaded postings are coded to a 4-digit ISCO-08 unit group'+
         (lv.minor ? ', '+pct(lv.minor,lvTot)+'% to a 3-digit minor group only' : '')+
         (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
+      '<li><span class="rel-tag" aria-hidden="true">i</span> <b>Not yet validated.</b> Views with this mark split postings by state, city or employer type. '+
+        'They have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
+      '<li><span class="exp-tag" aria-hidden="true">i</span> <b>Experimental.</b> Visa and language signals come from keyword rules whose accuracy has not yet been measured.</li>' +
       (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
-        'and agency postings may give the agency\u2019s office rather than the workplace, which shifts the state and city view.</li>' : '') +
-    '</ul></details>';
-  el.hidden = false;
+        'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
+    '</ul></div></div>';
 }
 
 /* Tag every view whose state, city or employer split is not yet validated. */
@@ -248,13 +257,15 @@ function markUnvalidated(scope){
   (scope||document).querySelectorAll('[data-unvalidated]').forEach(function(h){
     if (h.querySelector('.rel-tag')) return;
     var t = document.createElement('span');
-    t.className = 'rel-tag'; t.textContent = 'Not yet validated'; t.title = UNVALIDATED_TIP;
+    t.className = 'rel-tag'; t.textContent = 'i'; t.title = 'Not yet validated. ' + UNVALIDATED_TIP;
+    t.setAttribute('role','img'); t.setAttribute('aria-label','Not yet validated');
     h.appendChild(t);
   });
   (scope||document).querySelectorAll('[data-experimental]').forEach(function(h){
     if (h.querySelector('.exp-tag')) return;
     var t = document.createElement('span');
-    t.className = 'exp-tag'; t.textContent = 'Experimental'; t.title = EXPERIMENTAL_TIP;
+    t.className = 'exp-tag'; t.textContent = 'i'; t.title = 'Experimental. ' + EXPERIMENTAL_TIP;
+    t.setAttribute('role','img'); t.setAttribute('aria-label','Experimental');
     h.appendChild(t);
   });
 }
@@ -310,8 +321,6 @@ function snapshotTimeline(m){
       '<span>'+day(a)+' to '+day(b)+' &middot; posting window</span>' +
       '<span>Today, '+day(now)+'</span>' +
     '</div>' +
-    '<div class="db-snap-note">Job postings published '+full(a)+' to '+full(b)+' ('+winDays+' days), collected from '+
-      esc(APP.sector.source || 'StepStone Germany')+' on '+full(c)+'. Figures are a fixed snapshot and do not update in real time.</div>' +
   '</div>';
 }
 
@@ -823,7 +832,7 @@ function renderMap(){
         layer.bindTooltip(
           '<div style="font-family:Outfit,sans-serif;min-width:210px">'+
           '<div style="font-size:14px;font-weight:700;color:#0F5B5A;border-bottom:2px solid #D4940A;padding-bottom:5px;margin-bottom:8px">'+esc(en)+'</div>'+
-          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Vacancies</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
+          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Postings</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Top Roles</div>'+rh+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;margin:8px 0 3px">Top '+catC()+'</div>'+
           '<div style="color:#D4940A;font-weight:600">'+esc(d.topEmp)+'</div></div>',
@@ -846,7 +855,7 @@ function renderMap(){
   var leg=L.control({position:'bottomright'});
   leg.onAdd=function(){ var d=L.DomUtil.create('div');
     d.style.cssText='background:white;padding:10px 14px;border-radius:8px;font-family:Outfit,sans-serif;font-size:11px;border:1px solid #D4E5E5;box-shadow:0 2px 8px rgba(15,46,46,.1)';
-    d.innerHTML='<b style="color:#0F2E2E">Vacancies</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
+    d.innerHTML='<b style="color:#0F2E2E">Postings</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
     return d; };
   leg.addTo(APP.leafletMap);
   var el=document.getElementById('geo-insight');
@@ -1712,7 +1721,7 @@ function buildStaticTabs(){
     var btn=document.createElement('button');
     btn.className='tab-btn'; btn.textContent=t.label;
     btn.onclick=function(){ showTab(t.id,btn); };
-    nav.appendChild(btn);
+    nav.insertBefore(btn, document.getElementById('dn-toggle'));
 
     var sec=document.createElement('section');
     sec.id='tab-'+t.id; sec.className='tab-panel';
