@@ -427,6 +427,43 @@ function buildDATA(rawRows, diag, sector) {
     });
   });
 
+  /* 1b. Publication rules (PRD): applied here, once, so no viewer setting can
+         switch them off. Each posting is checked in this order and counted
+         under the first rule it fails:
+           duplicate     a repeat of a Posting_Key / Job_ID already seen
+           unclassified  no ISCO-08 occupation code
+           outOfScope    occupation outside the sector's ISCO groups (sector.scopeIsco)
+           unclearCat    employer industry missing or low-confidence
+         The counts travel in DATA.meta so the data note can report them. */
+  var scope = (sector.scopeIsco || []).map(Number);
+  function inScope(r) {
+    if (!scope.length) return true;
+    return scope.some(function (c) { return c >= 1000 ? r.isco4code === c : r.isco2 === c; });
+  }
+  var excluded = { duplicate: 0, unclassified: 0, outOfScope: 0, unclearCat: 0 };
+  var codeLevels = { unit: 0, minor: 0, subMajor: 0, none: 0 };
+  var seenKey = {};
+  recs = recs.filter(function (r) {
+    if (!isNaN(r.isco4code)) codeLevels.unit++;
+    else if (!isNaN(r.isco3)) codeLevels.minor++;
+    else if (!isNaN(r.isco2)) codeLevels.subMajor++;
+    else codeLevels.none++;
+    if (r.jobId) { if (seenKey[r.jobId]) { excluded.duplicate++; return false; } seenKey[r.jobId] = 1; }
+    if (isNaN(r.isco4code)) { excluded.unclassified++; return false; }
+    if (!inScope(r)) { excluded.outOfScope++; return false; }
+    if (!r.catClear) { excluded.unclearCat++; return false; }
+    return true;
+  });
+
+  /* who placed each counted posting: direct employer, agency or aggregator */
+  var advertiser = {};
+  recs.forEach(function (r) {
+    var a = /agency/i.test(r.empCat) ? "Recruitment agency" :
+            /aggregator|intermediary/i.test(r.empCat) ? "Job aggregator or intermediary" :
+            /direct/i.test(r.empCat) ? "Direct employer" : "Not clear";
+    advertiser[a] = (advertiser[a] || 0) + 1;
+  });
+
   /* 2. Lookups. */
   var states  = uniqueSorted(recs.map(function (r) { return r.state; }).filter(Boolean));
   var isic    = uniqueByFreq(recs.map(function (r) { return r.isic; }));
@@ -567,6 +604,8 @@ function buildDATA(rawRows, diag, sector) {
             firstPosted: firstPosted, lastPosted: lastPosted,
             collectedOn: collectedMax ? new Date(collectedMax) : lastPosted,
             scraped: rawRows.length, clinical: rows.length,
+            loaded: rawRows.length, excluded: excluded, codeLevels: codeLevels,
+            advertiser: advertiser, scopeIsco: scope,
             cols: diag.headers || [] },
     roleGroups: roleGroups, roleTable: roleTable,
     isco3Table: isco3Table, isco4Table: isco4Table,

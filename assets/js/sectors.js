@@ -17,7 +17,7 @@ const CSV_BASE = ""; // "" = same-repo /data folder, or a raw.githubusercontent.
    the ?country= URL parameter and defaults to Germany. */
 const COUNTRIES = [
   { id: "germany", label: "Germany", flag: "\uD83C\uDDE9\uD83C\uDDEA", active: true,
-    tagline: "StepStone Germany \u00b7 healthcare, hospitality, logistics" },
+    tagline: "StepStone Germany \u00b7 healthcare, hospitality, construction, logistics" },
   { id: "japan",   label: "Japan",   flag: "\uD83C\uDDEF\uD83C\uDDF5", active: false,
     tagline: "SSW &amp; TITP corridors \u00b7 coming soon" },
   { id: "gulf",    label: "Gulf States", flag: "\uD83C\uDDE6\uD83C\uDDEA", active: false,
@@ -34,6 +34,10 @@ const SECTORS = [
     id: "healthcare", label: "Healthcare", csv: "healthcare.csv",
     tagline: "Nurses, doctors, care & allied health",
     scope: "ISCO 22 · 32 · 53", accent: "#0F5B5A",
+    /* Sector scope rule: only postings in these ISCO-08 groups count as this
+       sector's demand. 2-digit entries match the sub-major group, 4-digit
+       entries match a single unit group. */
+    scopeIsco: [22, 32, 53],
     source: "StepStone Germany",
     kpiNoun: "Clinical Healthcare",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",     // used in KPI/alert copy
@@ -48,7 +52,8 @@ const SECTORS = [
   {
     id: "hospitality", label: "Hospitality", csv: "hospitality.csv",
     tagline: "Hotels, kitchens, service & events",
-    scope: "ISCO 14 · 51 · 91 · 94", accent: "#C4880C",
+    scope: "ISCO 14 · 51 · 91 · 94 · 4224", accent: "#C4880C",
+    scopeIsco: [14, 51, 91, 94, 4224],   /* 4224 hotel receptionists, named in the PRD */
     source: "StepStone Germany", kpiNoun: "Hospitality",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",
     staticTabs: [
@@ -62,6 +67,7 @@ const SECTORS = [
     id: "construction", label: "Construction", csv: "construction.csv",
     tagline: "Skilled building trades & site labour",
     scope: "ISCO 71 · 72 · 74 · 93", accent: "#2D9B9A",
+    scopeIsco: [71, 72, 74, 93],
     source: "StepStone Germany", kpiNoun: "Construction",
     staticTabs: [],
     icon: "M3 21h18M6 21V9l6-4 6 4v12M9 21v-6h6v6"
@@ -70,6 +76,7 @@ const SECTORS = [
     id: "logistics", label: "Logistics & Transport", csv: "logistics.csv",
     tagline: "Drivers, warehouse, dispatch & supply chain",
     scope: "ISCO 83 · 93 · 43", accent: "#3B6E8F",
+    scopeIsco: [83, 93, 43],
     source: "StepStone Germany", kpiNoun: "Logistics",
     catColumn: "Employer_Category", catLabel: "Employer Sector", catLabelPlural: "Employer Sectors",
     staticTabs: [

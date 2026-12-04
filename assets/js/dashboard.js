@@ -13,7 +13,7 @@
    ============================================================================ */
 
 /* ======= APP STATE ======================================================== */
-var APP = { filterState:'ALL', filterIsic:'ALL', filterGenuine:true, filterClearCat:true, filterClearOcc:true,
+var APP = { filterState:'ALL', filterIsic:'ALL',
             activeTab:'overview', activeRole:null,
             leafletMap:null, mapInit:false,
             sector:null, region:null };
@@ -180,9 +180,6 @@ function populateFilters(){
   var ic = document.getElementById('flt-isic');
   ic.innerHTML = '<option value="ALL">All Employer Types</option>' +
     DATA.lookup.isic.map(function(s){ return '<option value="'+esc(s)+'">'+esc(s)+'</option>'; }).join('');
-  document.getElementById('flt-genuine').checked = APP.filterGenuine;
-  var fc=document.getElementById('flt-clearcat'); if(fc) fc.checked = !!APP.filterClearCat;
-  var fo=document.getElementById('flt-clearocc'); if(fo) fo.checked = !!APP.filterClearOcc;
 }
 
 function fillDataBanner(){
@@ -210,56 +207,53 @@ function fullDate(d){
   d = new Date(d); return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
 }
 
-/* Why each loaded posting is or is not in the current view. Reasons are
-   checked in order, so every excluded posting is counted once. */
-function exclusionCounts(){
-  var si = APP.filterState!=='ALL' ? DATA.lookup.states.indexOf(APP.filterState) : -999;
-  var ii = APP.filterIsic!=='ALL'  ? DATA.lookup.isic.indexOf(APP.filterIsic)   : -999;
-  var unclIx = DATA.lookup.isco4 ? DATA.lookup.isco4.indexOf('Unclassified') : -1;
-  var c = { loaded: DATA.rows.length, dup: 0, filtered: 0, unclearCat: 0, unclassified: 0, shown: 0 };
-  DATA.rows.forEach(function(r){
-    if (r[6]===1) { c.dup++; if (APP.filterGenuine) return; }
-    if ((si!==-999 && r[0]!==si) || (ii!==-999 && r[1]!==ii)) { c.filtered++; return; }
-    if (APP.filterClearCat && r[8]===0) { c.unclearCat++; return; }
-    if (APP.filterClearOcc && unclIx!==-1 && r[4]===unclIx) { c.unclassified++; return; }
-    c.shown++;
-  });
-  return c;
-}
-
 function renderDataNote(){
   var el = document.getElementById('data-note'); if (!el || !DATA) return;
-  var m = DATA.meta, s = APP.sector, c = exclusionCounts();
-  var unique = c.loaded - c.dup;
+  var m = DATA.meta, s = APP.sector, ex = m.excluded || {}, shown = getRows().length;
+  var unique = m.total;   /* counted sector postings: after duplicates and the scope rule */
+  var lv = m.codeLevels || {}, lvTot = (lv.unit||0)+(lv.minor||0)+(lv.subMajor||0)+(lv.none||0);
+  var adv = m.advertiser || {}, advTot = Object.keys(adv).reduce(function(t,k){ return t+adv[k]; }, 0);
+  var agency = (adv['Recruitment agency']||0) + (adv['Job aggregator or intermediary']||0);
+  var scopeTxt = (m.scopeIsco||[]).join(', ');
   var src = s.source || 'StepStone Germany';
   var filt = [APP.filterState==='ALL' ? 'all states' : APP.filterState,
               APP.filterIsic==='ALL' ? 'all employer sectors' : APP.filterIsic].join(', ');
   var excl = [];
-  if (c.unclassified) excl.push(fmt(c.unclassified)+' with no occupation code');
-  if (c.unclearCat)   excl.push(fmt(c.unclearCat)+' with an unclear employer sector');
-  if (APP.filterGenuine && c.dup) excl.push(fmt(c.dup)+' duplicates');
+  if (ex.duplicate)    excl.push(fmt(ex.duplicate)+' duplicates');
+  if (ex.unclassified) excl.push(fmt(ex.unclassified)+' with no occupation code');
+  if (ex.outOfScope)   excl.push(fmt(ex.outOfScope)+' in occupations outside '+esc(s.label.toLowerCase())+' (ISCO '+esc(scopeTxt)+')');
+  if (ex.unclearCat)   excl.push(fmt(ex.unclearCat)+' with an unclear employer sector');
   var indicative = unique < MIN_VALID_POSTINGS;
 
   el.innerHTML =
     '<div class="dn-row">' +
       '<span><b>GATI analysis of '+esc(src)+' job postings</b></span><span class="dn-sep">|</span>' +
       '<span>Posted '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+', collected '+fullDate(m.collectedOn)+'</span><span class="dn-sep">|</span>' +
-      '<span><b>'+fmt(c.shown)+'</b> of '+fmt(c.loaded)+' postings shown</span>' +
+      '<span><b>'+fmt(shown)+'</b> of '+fmt(m.loaded)+' postings counted</span>' +
       '<span class="dn-pill dn-pill-note" title="A fixed collection of past postings. The figures do not update in real time.">Snapshot, not live</span>' +
       (indicative ? '<span class="dn-pill dn-pill-warn" title="GATI treats sector figures as valid only with at least '+fmt(MIN_VALID_POSTINGS)+
-        ' postings for that sector and country, after duplicates are removed. This sector has '+fmt(unique)+'.">Indicative: below '+fmt(MIN_VALID_POSTINGS)+' postings</span>' : '') +
+        ' postings for that sector and country, after duplicates are removed. This sector has '+fmt(unique)+' counted postings.">Indicative: below '+fmt(MIN_VALID_POSTINGS)+' postings</span>' : '') +
     '</div>' +
     '<div class="dn-excl">Filters: '+esc(filt)+'. ' +
-      (excl.length ? 'Left out of the charts: '+excl.join(', ')+'.' : 'No postings left out.') +
+      (excl.length ? 'Left out under the publication rules: '+excl.join(', ')+'.' : 'No postings left out.') +
     '</div>' +
     '<details><summary>Read before using these figures</summary><ul>' +
       '<li><b>Job postings, not vacancies.</b> One posting can cover several openings, and one opening can be advertised more than once.</li>' +
       '<li><b>Advertised demand on one job board.</b> The figures show what employers advertised on '+esc(src)+'. They do not measure hires, wages, '+
         'whether vacancies were filled, or recruitment through agencies, government programmes or employers\u2019 own overseas channels.</li>' +
       '<li><b>A fixed snapshot.</b> Postings were published '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+' and collected once.</li>' +
-      (indicative ? '<li><b>Indicative only.</b> This sector has '+fmt(unique)+' unique postings, below the '+fmt(MIN_VALID_POSTINGS)+'-posting threshold GATI uses for valid sector figures.</li>' : '') +
+      (indicative ? '<li><b>Indicative only.</b> This sector has '+fmt(unique)+' counted postings, below the '+fmt(MIN_VALID_POSTINGS)+'-posting threshold GATI uses for valid sector figures.</li>' : '') +
       '<li><b>Not yet validated by state, city or employer type.</b> Views marked <span class="rel-tag" style="margin:0">Not yet validated</span> have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
       '<li><b>Visa and language signals are experimental.</b> They are detected by keyword rules and their accuracy has not yet been measured.</li>' +
+      '<li><b>Sector scope.</b> Only postings in '+esc(s.label.toLowerCase())+' occupations (ISCO-08 groups '+esc(scopeTxt)+') are counted. '+
+        'The search also returned postings in other occupations, which are left out and counted above.</li>' +
+      (lvTot ? '<li><b>Occupation coding.</b> '+pct(lv.unit,lvTot)+'% of loaded postings are coded to a 4-digit ISCO-08 unit group'+
+        (lv.minor ? ', '+pct(lv.minor,lvTot)+'% to a 3-digit minor group only' : '')+
+        (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
+        ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
+      (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
+        'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
+        'and agency postings may give the agency\u2019s office rather than the workplace, which shifts the state and city view.</li>' : '') +
     '</ul></details>';
   el.hidden = false;
 }
@@ -337,22 +331,21 @@ function snapshotTimeline(m){
 }
 
 /* ======= DATA HELPERS ===================================================== */
+/* Duplicates, unclassified, out-of-scope and unclear-employer postings are
+   removed once at load (data-loader.js, publication rules), so the only
+   viewer filters left are state and employer sector. */
 function getRows(){
   var si = APP.filterState!=='ALL' ? DATA.lookup.states.indexOf(APP.filterState) : -999;
   var ii = APP.filterIsic!=='ALL'  ? DATA.lookup.isic.indexOf(APP.filterIsic)   : -999;
-  /* index of the "Unclassified" ISCO-4 bucket, if present (-1 if none) */
-  var unclIx = DATA.lookup.isco4 ? DATA.lookup.isco4.indexOf('Unclassified') : -1;
+  if (si===-999 && ii===-999) return DATA.rows;
   return DATA.rows.filter(function(r){
     if (si!==-999 && r[0]!==si) return false;
     if (ii!==-999 && r[1]!==ii) return false;
-    if (APP.filterGenuine && r[6]===1) return false;
-    if (APP.filterClearCat && r[8]===0) return false;
-    if (APP.filterClearOcc && unclIx!==-1 && r[4]===unclIx) return false;
     return true;
   });
 }
 /* The view a visitor first lands on. resetFilters() returns to it. */
-var DEFAULT_FILTERS = { filterState:'ALL', filterIsic:'ALL', filterGenuine:true, filterClearCat:true, filterClearOcc:true };
+var DEFAULT_FILTERS = { filterState:'ALL', filterIsic:'ALL' };
 
 function filtersAreDefault(){
   return Object.keys(DEFAULT_FILTERS).every(function(k){ return APP[k] === DEFAULT_FILTERS[k]; });
@@ -366,20 +359,12 @@ function resetFilters(){
   Object.keys(DEFAULT_FILTERS).forEach(function(k){ APP[k] = DEFAULT_FILTERS[k]; });
   document.getElementById('flt-state').value = 'ALL';
   document.getElementById('flt-isic').value  = 'ALL';
-  document.getElementById('flt-genuine').checked = true;
-  var fc = document.getElementById('flt-clearcat'); if (fc) fc.checked = true;
-  var fo = document.getElementById('flt-clearocc'); if (fo) fo.checked = true;
   applyFilters();
 }
 
 function applyFilters(){
   APP.filterState   = document.getElementById('flt-state').value;
   APP.filterIsic    = document.getElementById('flt-isic').value;
-  APP.filterGenuine  = document.getElementById('flt-genuine').checked;
-  var _fc = document.getElementById('flt-clearcat');
-  APP.filterClearCat = _fc ? _fc.checked : true;
-  var _fo = document.getElementById('flt-clearocc');
-  APP.filterClearOcc = _fo ? _fo.checked : true;
   updateResetBtn();
   renderAll();
 }
@@ -422,7 +407,7 @@ function renderAll(){
   document.querySelectorAll('.tab-panel[data-has-stats]').forEach(function(p){ fillStats(p); });
   updateKPIs(rows); renderAlert(rows);
   renderTop10(rows); renderCrossTab(rows);
-  renderTrend(rows); renderIsicBar(rows); renderOverviewRegions(rows);
+  renderTrend(rows); renderIsicBar(rows); renderAdvertiser(rows); renderOverviewRegions(rows);
   if (APP.activeTab==='roles')      renderRoleTab(rows, APP.activeRole);
   if (APP.activeTab==='regional'){  renderStateBar(rows); renderStateTable(rows); }
   if (APP.activeTab==='regional')   tierSectors(rows);
@@ -604,6 +589,28 @@ function renderIsicBar(rows){
     .sort(function(a,b){ return b.count-a.count; }).slice(0,10);
   hBar('chart-isic', items, { total:total, wrap:48,
        ofWhat:'postings', title:'Top 10 '+catPL()+' by postings' });
+}
+
+/* ======= WHO PLACED THE POSTINGS (staffing-agency flag) =================== */
+/* PRD (proposed): postings by temporary staffing agencies are tagged and shown
+   separately, since agency work is generally closed to new non-EU workers in
+   Germany and agency postings may list the agency office, not the workplace. */
+function advertiserOf(v){
+  return /agency/i.test(v) ? 'Recruitment agency' :
+         /aggregator|intermediary/i.test(v) ? 'Job aggregator or intermediary' :
+         /direct/i.test(v) ? 'Direct employer' : 'Not clear';
+}
+var ADV_COLORS = { 'Direct employer':'#1A7B7A', 'Recruitment agency':'#C98A0B',
+                   'Job aggregator or intermediary':'#7A5AA6', 'Not clear':'#9DB5B5' };
+function renderAdvertiser(rows){
+  if (!document.getElementById('chart-advertiser')) return;
+  ensureIdx();
+  var total=rows.length, c={};
+  rows.forEach(function(r){ var a=advertiserOf(DATA.raw.empCat[_rowToIdx.get(r)]||''); c[a]=(c[a]||0)+1; });
+  var items=['Direct employer','Recruitment agency','Job aggregator or intermediary','Not clear']
+    .filter(function(k){ return c[k]; })
+    .map(function(k){ return { label:k, count:c[k], color:ADV_COLORS[k] }; });
+  hBar('chart-advertiser', items, { total:total, wrap:34, ofWhat:'postings', title:'Who placed the postings' });
 }
 
 /* ======= OVERVIEW REGIONS ================================================= */
