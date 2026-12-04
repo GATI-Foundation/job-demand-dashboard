@@ -101,9 +101,9 @@
   <section class="hero">
     <p class="eyebrow">Global Skills Mobility · Demand Intelligence</p>
     <h1>Where the world is hiring, corridor by corridor.</h1>
-    <p>Sector-level labour-market demand dashboards for GATI's skills-mobility corridors, built from live job-posting
-       data, classified to international standards (ISCO-08, ISIC Rev.4). Choose a destination country to explore its
-       sector dashboards.</p>
+    <p>Sector-level labour-market demand dashboards for GATI's skills-mobility corridors, built from a dated snapshot
+       of online job postings and classified to international standards (ISCO-08, ISIC Rev.4). The figures show
+       advertised demand, not hires or vacancies, and do not update in real time.</p>
   </section>
 
   <section class="countries" id="country-grid"><!-- filled by script --></section>
@@ -155,7 +155,9 @@
 
     /* build the country grid from the shared registry in sectors.js */
     var grid = document.getElementById('country-grid');
-    (window.COUNTRIES || []).forEach(function(c){
+    /* First release covers Germany only (PRD review): other corridors are
+       added once the Germany dashboard is stable, so inactive ones are not shown. */
+    (window.COUNTRIES || []).filter(function(c){ return c.active; }).forEach(function(c){
       var el = document.createElement(c.active ? 'a' : 'div');
       el.className = 'cty ' + (c.active ? 'on' : 'off');
       if (c.active) el.href = c.id + '.html';

@@ -49,7 +49,7 @@
     <section class="wrap sectors">
       <div class="sectors__head">
         <h2>Choose a sector</h2>
-        <p class="muted">The landing counts come from tiny per-sector meta.json files; each dashboard reads the full CSV only when you open it.</p>
+        <p class="muted">Each card shows the number of job postings in that sector's snapshot. Figures are advertised postings, not vacancies or hires.</p>
       </div>
       <div id="sector-grid" class="sector-grid" role="list">
         <!-- cards injected by landing.js -->
@@ -59,12 +59,14 @@
     <!-- Data note -->
     <section class="wrap datanote">
       <div class="card datanote__card">
-        <h3>How the data flows</h3>
+        <h3>About the data</h3>
         <p class="muted">
-          Each sector card opens the same dashboard shell, pointed at that sector via
-          <code class="mono">dashboard.html?sector=&lt;id&gt;</code>. The dashboard fetches the sector's
-          clean CSV, builds the data model in the browser, and renders the charts: no server needed.
-          The CSV location is set once in <code class="mono">assets/js/sectors.js</code>.
+          GATI analysis of job postings published on StepStone Germany between May and June 2026 and
+          collected once. Each posting is coded to an occupation (ISCO-08) and an employer industry (ISIC Rev.4).
+          The figures show what employers advertised on one job board: they are postings, not vacancies or
+          hires, and they do not update in real time. No sector yet reaches the 50,000 postings GATI needs for
+          valid sector figures, so every sector is shown as indicative. Each dashboard states its exact dates,
+          counts, exclusions and limitations above every tab.
         </p>
       </div>
     </section>

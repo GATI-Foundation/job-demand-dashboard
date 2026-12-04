@@ -186,17 +186,119 @@ function populateFilters(){
 }
 
 function fillDataBanner(){
-  var m = DATA.meta, s = APP.sector;
-  var items = [
-    ['Source', s.source || 'StepStone Germany'],
-    ['Period', m.dateRange || '-'],
-    ['Postings Loaded', fmt(m.scraped)],
-    ['In-scope '+s.label+' Postings', fmt(m.total)]
-  ];
-  document.getElementById('data-banner').innerHTML = items.map(function(it,i){
-    return (i? '<span class="db-sep">|</span>' : '') +
-      '<div class="db-item"><span class="db-label">'+esc(it[0])+'</span><span class="db-val">'+esc(it[1])+'</span></div>';
-  }).join('') + snapshotTimeline(m);
+  /* Source, dates and counts now sit in the data note above every tab, so the
+     Overview banner keeps only the snapshot timeline. */
+  var el = document.getElementById('data-banner');
+  var html = snapshotTimeline(DATA.meta);
+  el.innerHTML = html; el.hidden = !html;
+  markUnvalidated(document);
+}
+
+/* ---- data note above every tab --------------------------------------------
+   PRD (agreed and proposed requirements): every page states the source,
+   collection dates, number of postings, filters applied, what was left out,
+   and the known limitations. Figures are job postings, never "live" and never
+   vacancies. Sector figures below 50,000 postings are indicative only.      */
+var MIN_VALID_POSTINGS = 50000;
+var UNVALIDATED_TIP = 'Advertised demand by state, city and employer type may differ from where international hiring happens. ' +
+  'This view has not yet been checked against official statistics (Bundesagentur f\u00fcr Arbeit).';
+var EXPERIMENTAL_TIP = 'Detected by keyword rules in the posting text. Accuracy has not yet been measured against a hand-labelled sample of postings.';
+
+function fullDate(d){
+  if (!d) return '-';
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  d = new Date(d); return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+}
+
+/* Why each loaded posting is or is not in the current view. Reasons are
+   checked in order, so every excluded posting is counted once. */
+function exclusionCounts(){
+  var si = APP.filterState!=='ALL' ? DATA.lookup.states.indexOf(APP.filterState) : -999;
+  var ii = APP.filterIsic!=='ALL'  ? DATA.lookup.isic.indexOf(APP.filterIsic)   : -999;
+  var unclIx = DATA.lookup.isco4 ? DATA.lookup.isco4.indexOf('Unclassified') : -1;
+  var c = { loaded: DATA.rows.length, dup: 0, filtered: 0, unclearCat: 0, unclassified: 0, shown: 0 };
+  DATA.rows.forEach(function(r){
+    if (r[6]===1) { c.dup++; if (APP.filterGenuine) return; }
+    if ((si!==-999 && r[0]!==si) || (ii!==-999 && r[1]!==ii)) { c.filtered++; return; }
+    if (APP.filterClearCat && r[8]===0) { c.unclearCat++; return; }
+    if (APP.filterClearOcc && unclIx!==-1 && r[4]===unclIx) { c.unclassified++; return; }
+    c.shown++;
+  });
+  return c;
+}
+
+function renderDataNote(){
+  var el = document.getElementById('data-note'); if (!el || !DATA) return;
+  var m = DATA.meta, s = APP.sector, c = exclusionCounts();
+  var unique = c.loaded - c.dup;
+  var src = s.source || 'StepStone Germany';
+  var filt = [APP.filterState==='ALL' ? 'all states' : APP.filterState,
+              APP.filterIsic==='ALL' ? 'all employer sectors' : APP.filterIsic].join(', ');
+  var excl = [];
+  if (c.unclassified) excl.push(fmt(c.unclassified)+' with no occupation code');
+  if (c.unclearCat)   excl.push(fmt(c.unclearCat)+' with an unclear employer sector');
+  if (APP.filterGenuine && c.dup) excl.push(fmt(c.dup)+' duplicates');
+  var indicative = unique < MIN_VALID_POSTINGS;
+
+  el.innerHTML =
+    '<div class="dn-row">' +
+      '<span><b>GATI analysis of '+esc(src)+' job postings</b></span><span class="dn-sep">|</span>' +
+      '<span>Posted '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+', collected '+fullDate(m.collectedOn)+'</span><span class="dn-sep">|</span>' +
+      '<span><b>'+fmt(c.shown)+'</b> of '+fmt(c.loaded)+' postings shown</span>' +
+      '<span class="dn-pill dn-pill-note" title="A fixed collection of past postings. The figures do not update in real time.">Snapshot, not live</span>' +
+      (indicative ? '<span class="dn-pill dn-pill-warn" title="GATI treats sector figures as valid only with at least '+fmt(MIN_VALID_POSTINGS)+
+        ' postings for that sector and country, after duplicates are removed. This sector has '+fmt(unique)+'.">Indicative: below '+fmt(MIN_VALID_POSTINGS)+' postings</span>' : '') +
+    '</div>' +
+    '<div class="dn-excl">Filters: '+esc(filt)+'. ' +
+      (excl.length ? 'Left out of the charts: '+excl.join(', ')+'.' : 'No postings left out.') +
+    '</div>' +
+    '<details><summary>Read before using these figures</summary><ul>' +
+      '<li><b>Job postings, not vacancies.</b> One posting can cover several openings, and one opening can be advertised more than once.</li>' +
+      '<li><b>Advertised demand on one job board.</b> The figures show what employers advertised on '+esc(src)+'. They do not measure hires, wages, '+
+        'whether vacancies were filled, or recruitment through agencies, government programmes or employers\u2019 own overseas channels.</li>' +
+      '<li><b>A fixed snapshot.</b> Postings were published '+fullDate(m.firstPosted)+' to '+fullDate(m.lastPosted)+' and collected once.</li>' +
+      (indicative ? '<li><b>Indicative only.</b> This sector has '+fmt(unique)+' unique postings, below the '+fmt(MIN_VALID_POSTINGS)+'-posting threshold GATI uses for valid sector figures.</li>' : '') +
+      '<li><b>Not yet validated by state, city or employer type.</b> Views marked <span class="rel-tag" style="margin:0">Not yet validated</span> have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
+      '<li><b>Visa and language signals are experimental.</b> They are detected by keyword rules and their accuracy has not yet been measured.</li>' +
+    '</ul></details>';
+  el.hidden = false;
+}
+
+/* Tag every view whose state, city or employer split is not yet validated. */
+function markUnvalidated(scope){
+  (scope||document).querySelectorAll('[data-unvalidated]').forEach(function(h){
+    if (h.querySelector('.rel-tag')) return;
+    var t = document.createElement('span');
+    t.className = 'rel-tag'; t.textContent = 'Not yet validated'; t.title = UNVALIDATED_TIP;
+    h.appendChild(t);
+  });
+  (scope||document).querySelectorAll('[data-experimental]').forEach(function(h){
+    if (h.querySelector('.exp-tag')) return;
+    var t = document.createElement('span');
+    t.className = 'exp-tag'; t.textContent = 'Experimental'; t.title = EXPERIMENTAL_TIP;
+    h.appendChild(t);
+  });
+}
+
+/* Figures quoted in the narrative tabs (About & Methods) are computed from the
+   loaded data rather than typed in, so they cannot drift from the files.
+   <span data-stat="..."> placeholders are filled here.                     */
+function fillStats(scope){
+  var els = (scope||document).querySelectorAll('[data-stat]'); if (!els.length || !DATA) return;
+  ensureIdx();
+  var rows = getRows(), tot = rows.length, m = DATA.meta;
+  var onsite = 0, visa = 0, nurse = 0;
+  rows.forEach(function(r){
+    var i = _rowToIdx.get(r);
+    if (/on-?site/i.test(DATA.raw.workType[i]||'')) onsite++;
+    if ((DATA.raw.visaTags[i]||[]).length) visa++;
+    if (r[3]===222) nurse++;
+  });
+  var v = {
+    'posted-from': fullDate(m.firstPosted), 'posted-to': fullDate(m.lastPosted), 'collected': fullDate(m.collectedOn),
+    'shown': fmt(tot), 'onsite-pct': pct(onsite,tot)+'%', 'visa-pct': pct(visa,tot)+'%', 'nurse-pct': pct(nurse,tot)+'%'
+  };
+  els.forEach(function(e){ var k = e.getAttribute('data-stat'); if (k in v) e.textContent = v[k]; });
 }
 
 /* Snapshot notice: makes clear the figures are a fixed collection, not live,
@@ -216,7 +318,7 @@ function snapshotTimeline(m){
   var ageTxt = age === 0 ? 'today' : age === 1 ? '1 day ago' : age + ' days ago';
   var winDays = Math.round((b - a) / DAY) + 1;
   return '<div class="db-snap" role="note" aria-label="Data snapshot, not live">' +
-    '<div class="db-snap-head"><span class="db-snap-pill">Snapshot &middot; not live</span>' +
+    '<div class="db-snap-head">' +
       '<span class="db-snap-age">Collected '+ageTxt+'</span></div>' +
     '<div class="db-tl" aria-hidden="true">' +
       '<span class="db-tl-track"></span>' +
@@ -316,6 +418,8 @@ function showTab(id, btn){
 function renderAll(){
   var rows = getRows();
   document.getElementById('filter-count').textContent = fmt(rows.length) + ' postings';
+  renderDataNote();
+  document.querySelectorAll('.tab-panel[data-has-stats]').forEach(function(p){ fillStats(p); });
   updateKPIs(rows); renderAlert(rows);
   renderTop10(rows); renderCrossTab(rows);
   renderTrend(rows); renderIsicBar(rows); renderOverviewRegions(rows);
@@ -1626,6 +1730,8 @@ function buildStaticTabs(){
     fetch(t.file).then(function(r){ if(!r.ok) throw new Error(r.status); return r.text(); })
       .then(function(html){
         sec.innerHTML=html;
+        markUnvalidated(sec);
+        if (sec.querySelector('[data-stat]')){ sec.setAttribute('data-has-stats','1'); fillStats(sec); }
         /* Populate sector glossary immediately (cheap), but DEFER the heavy
            requirements extractor until the user actually opens the tab - running it at load froze the whole dashboard. Mark what's pending. */
         populateAboutSectors(sec);
