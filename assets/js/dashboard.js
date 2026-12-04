@@ -109,53 +109,38 @@ function buildSwitcher(activeId){
 function switchSector(id){ location.href = 'dashboard.html?sector=' + encodeURIComponent(id); }
 
 function showError(err, url){
+  /* Visitors see a short plain message. The technical detail for the team
+     sits in a folded "Details for the GATI team" block. */
   var kind = (err && err.kind) || 'network';
   var d = (err && err.diag) || {};
   url = url || d.url || '(unknown)';
-  var title, body;
-
+  var title = 'This dashboard could not load';
+  var lead = kind === 'network'
+    ? 'The data could not be downloaded. Please check your connection and reload the page.'
+    : 'The data for this sector is not available right now. Please try again later, or write to <a href="mailto:info@gatifoundation.org">info@gatifoundation.org</a>.';
+  var tech;
   if (kind === 'http'){
-    title = 'CSV not found at that path (HTTP ' + (d.status || '404') + ')';
-    body =
-      '<p>The dashboard fetched <code>'+esc(url)+'</code> and the server returned '+
-      '<b>HTTP '+esc(String(d.status||404))+'</b>: so the file isn\'t at that exact path in your published site. '+
-      'The data loading code is fine; the file just isn\'t reachable there. Most common causes, in order:</p>'+
-      '<ol style="text-align:left;font-size:12px;color:#3D6060;line-height:1.9;margin:10px 0 0;padding-left:20px">'+
-      '<li><b>The CSV is git-ignored.</b> Many repos have <code>*.csv</code> in <code>.gitignore</code>, so it exists locally but was never pushed. Run <code>git check-ignore '+esc(url)+'</code>: if it prints the path, that\'s it. Force-add with <code>git add -f '+esc(url)+'</code>.</li>'+
-      '<li><b>Filename / case mismatch.</b> GitHub Pages is case-sensitive. It must be exactly <code>'+esc(url)+'</code> (lowercase, matching the sector <code>id</code>): not <code>Hospitality.csv</code> or <code>hospitality_final.csv</code>.</li>'+
-      '<li><b>Wrong folder.</b> It must sit in <code>/data</code> at the repo root, next to <code>dashboard.html</code>.</li>'+
-      '<li><b>Not committed / not deployed yet.</b> Confirm it\'s in the latest commit and the Pages build finished.</li>'+
-      '</ol>';
+    tech = 'HTTP '+esc(String(d.status||404))+' fetching <code>'+esc(url)+'</code>. The file is not at that path in the deployment: '+
+      'check it was rebuilt with <code>npm run build:data</code>, committed under <code>data/</code> with a lowercase name matching the sector id, and deployed.';
   } else if (kind === 'empty' && d.missing && d.missing.length){
-    title = 'CSV loaded, but required columns are missing';
-    body =
-      '<p>The file at <code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows, delimiter '+
-      '<code>'+esc(d.delimiter||',')+'</code>), but these expected columns were not found:</p>'+
-      '<p style="margin:8px 0"><b style="color:#D94F3D">'+d.missing.map(esc).join(', ')+'</b></p>'+
-      '<p style="font-size:12px;color:#3D6060">Columns detected in your file: <span style="color:#7A9C9C">'+
-      (d.headers||[]).slice(0,24).map(esc).join(', ')+(d.headers&&d.headers.length>24?' …':'')+'</span></p>'+
-      '<p style="font-size:12px;color:#3D6060;margin-top:8px">Column names are matched case-insensitively and ignore spaces/underscores, so the issue is a genuinely different (or absent) column: re-export from the classifier so it includes '+
-      '<code>ISCO_3</code>, <code>ISCO_4</code>, <code>ISCO_4_name</code>, <code>State</code>, and <code>Employer_Category</code>.</p>';
+    tech = '<code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows) but is missing: <b>'+d.missing.map(esc).join(', ')+'</b>. '+
+      'Columns found: '+(d.headers||[]).slice(0,24).map(esc).join(', ')+(d.headers&&d.headers.length>24?' \u2026':'')+'.';
   } else if (kind === 'empty'){
-    title = 'CSV loaded, but no rows survived classification';
-    body =
-      '<p>The file at <code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows, delimiter '+
-      '<code>'+esc(d.delimiter||',')+'</code>), but every row was dropped as <i>Out of Scope</i> / <i>CLASSIFICATION_FAILED</i> or had an empty <code>ISCO_4</code>. '+
-      'Check that the file is the classifier\'s <b>final</b> output, not the raw scrape.</p>';
+    tech = '<code>'+esc(url)+'</code> parsed ('+esc(String(d.parsedRows||0))+' rows) but no posting passed the publication rules '+
+      '(duplicates, no occupation code, outside the sector\u2019s ISCO groups, unclear employer sector). Check the file is the classified output.';
   } else {
-    title = 'Could not load sector data';
-    body =
-      '<p>Fetching <code>'+esc(url)+'</code> failed at the network level. '+
-      'If you are opening the file directly from disk (<code>file://</code>), the browser blocks it: publish to GitHub Pages or serve over http. '+
-      'Otherwise it may be a transient network error.</p>'+
-      '<p style="font-size:12px;color:#7A9C9C;margin-top:8px">'+esc(String(err&&err.message||err))+'</p>';
+    tech = 'Network error fetching <code>'+esc(url)+'</code>: '+esc(String(err&&err.message||err))+
+      '. Pages opened from disk (file://) cannot fetch data: serve the folder over http.';
   }
+  var body = '<p>'+lead+'</p>'+
+    '<details style="margin-top:12px;font-size:12px;color:#3D6060"><summary style="cursor:pointer;color:#1A7B7A;font-weight:600">Details for the GATI team</summary>'+
+    '<p style="margin-top:8px;line-height:1.7">'+tech+'</p></details>';
 
   var s = document.getElementById('db-status');
   s.innerHTML =
     '<div class="status-card" style="max-width:640px;text-align:left">'+
       '<h2 style="color:#D94F3D">'+esc(title)+'</h2>'+ body +
-      '<p style="margin-top:14px"><a href="index.html" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
+      '<p style="margin-top:14px"><a href="germany.html" style="color:#1A7B7A;font-weight:600;text-decoration:none">&larr; Back to all dashboards</a></p>'+
     '</div>';
   s.hidden = false;
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = true; p.classList.remove('active'); });
