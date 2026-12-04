@@ -417,29 +417,16 @@ function buildDATA(rawRows, diag, sector) {
       visaTags: splitTags(pick(row, ["Visa_Tags"])),
       jobTags:  splitTags(pick(row, ["Job_Tags"])),
       isicCode: pick(row, ["Employer_ISIC_4", "ISIC_4", "ISIC_Code"]) || "",
-      catClear: (function(){
-                   var conf = (pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"]) || "").toLowerCase();
-                   var catV = (pick(row, ["Employer_Category"]) || "").trim();
-                   if (conf === "low") return 0;
-                   if (!catV || /^(not specified|not clear|unclear|unknown)$/i.test(catV)) return 0;
-                   return 1;
-                 })()
+      catClear: GATI_RULES.catClear(pick(row, ["Employer_Category"]),
+                   pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"])) ? 1 : 0
     });
   });
 
-  /* 1b. Publication rules (PRD): applied here, once, so no viewer setting can
-         switch them off. Each posting is checked in this order and counted
-         under the first rule it fails:
-           duplicate     a repeat of a Posting_Key / Job_ID already seen
-           unclassified  no ISCO-08 occupation code
-           outOfScope    occupation outside the sector's ISCO groups (sector.scopeIsco)
-           unclearCat    employer industry missing or low-confidence
-         The counts travel in DATA.meta so the data note can report them. */
+  /* 1b. Publication rules (PRD), applied once here so no viewer setting can
+         switch them off. The rules live in GATI_RULES (sectors.js) so the
+         sector cards count exactly the same postings. The counts travel in
+         DATA.meta so the data note can report them. */
   var scope = (sector.scopeIsco || []).map(Number);
-  function inScope(r) {
-    if (!scope.length) return true;
-    return scope.some(function (c) { return c >= 1000 ? r.isco4code === c : r.isco2 === c; });
-  }
   var excluded = { duplicate: 0, unclassified: 0, outOfScope: 0, unclearCat: 0 };
   var codeLevels = { unit: 0, minor: 0, subMajor: 0, none: 0 };
   var seenKey = {};
@@ -448,10 +435,8 @@ function buildDATA(rawRows, diag, sector) {
     else if (!isNaN(r.isco3)) codeLevels.minor++;
     else if (!isNaN(r.isco2)) codeLevels.subMajor++;
     else codeLevels.none++;
-    if (r.jobId) { if (seenKey[r.jobId]) { excluded.duplicate++; return false; } seenKey[r.jobId] = 1; }
-    if (isNaN(r.isco4code)) { excluded.unclassified++; return false; }
-    if (!inScope(r)) { excluded.outOfScope++; return false; }
-    if (!r.catClear) { excluded.unclearCat++; return false; }
+    var why = GATI_RULES.reason({ key: r.jobId, isco4: r.isco4code, isco2: r.isco2, catClear: r.catClear }, sector, seenKey);
+    if (why) { excluded[why]++; return false; }
     return true;
   });
 
