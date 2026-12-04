@@ -10,8 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-1">
-<link rel="stylesheet" href="assets/css/footer.css?v=20261204-1">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-2">
+<link rel="stylesheet" href="assets/css/footer.css?v=20261204-2">
 </head>
 <body>
 
@@ -69,6 +69,10 @@
   <button class="tab-btn" onclick="showTab('classify',this)">Classifications</button>
 </nav>
 
+<!-- DATA NOTE: source, dates, counts, filters, exclusions and limitations,
+     shown above every tab (filled by renderDataNote in dashboard.js) -->
+<div id="data-note" class="data-note" hidden></div>
+
 <!-- LOAD / ERROR STATUS -->
 <div id="db-status">
   <div class="status-card">
@@ -110,13 +114,13 @@
   </div>
 
   <div class="card card-g" style="margin-top:14px">
-    <div class="card-head">Who Is Hiring?</div>
+    <div class="card-head" data-unvalidated>Who Is Hiring?</div>
     <div class="card-sub">The ten largest employer sectors by demand, each measured as a percentage of all postings, with the full card width so every sector name is readable. The Classifications tab carries the full sector list and a guide to what each category includes.</div>
     <div class="card-body"><div id="chart-isic"></div></div>
   </div>
 
   <div class="card card-t" style="margin-top:14px">
-    <div class="card-head">Regions ranked by posting volume</div>
+    <div class="card-head" data-unvalidated>Regions ranked by posting volume</div>
     <div class="card-sub">The ten German states holding the most postings in the current selection, so the geography of demand is visible at a glance. The Regional Map tab carries the full state breakdown.</div>
     <div class="card-body"><div id="ov-region-pareto" style="height:280px"></div></div>
   </div>
@@ -133,23 +137,23 @@
   <div class="insight-box" id="geo-insight">Loading geographic data…</div>
   <div class="grid-map">
     <div class="card card-t" style="overflow:hidden">
-      <div class="card-head" id="map-head">Vacancies Across Germany</div>
-      <div class="card-sub">Darker states carry more vacancies. Hover any state to read its leading occupations and its largest employer sector.</div>
+      <div class="card-head" id="map-head" data-unvalidated>Job Postings Across Germany</div>
+      <div class="card-sub">Darker states carry more postings. Hover any state to read its leading occupations and its largest employer sector.</div>
       <div id="geo-map"></div>
     </div>
     <div class="card card-g">
-      <div class="card-head">States Ranked by Demand</div>
+      <div class="card-head" data-unvalidated>States Ranked by Postings</div>
       <div class="card-sub">Every region that carries state-level location data, ranked by its share of postings.</div>
       <div class="card-body"><div id="chart-states" style="height:460px"></div></div>
     </div>
   </div>
   <div class="card card-b">
-    <div class="card-head">Full State Breakdown</div>
+    <div class="card-head" data-unvalidated>Full State Breakdown</div>
     <div class="card-sub">Every state sorted by posting volume, with its leading employer sector and share of national demand.</div>
     <div class="tbl-wrap" id="state-table"></div>
   </div>
   <div class="card card-g" style="margin-top:14px">
-    <div class="card-head">Where Each Employer Sector Recruits</div>
+    <div class="card-head" data-unvalidated>Where Each Employer Sector Recruits</div>
     <div class="card-sub">How each of the ten largest employer sectors spreads its postings across the states. Each row adds up to 100% of that sector's postings, so the view shows where a sector recruits rather than how large it is.</div>
     <div class="card-body"><div id="tier-sector-geo" style="height:420px"></div></div>
   </div>
@@ -282,12 +286,12 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261204-1"></script>
-<script src="assets/js/data-loader.js?v=20261204-1"></script>
-<script src="assets/js/requirements-extractor.js?v=20261204-1"></script>
-<script src="assets/js/role-meta.js?v=20261204-1"></script>
-<script src="assets/js/chart-kit.js?v=20261204-1"></script>
-<script src="assets/js/dashboard.js?v=20261204-1"></script>
+<script src="assets/js/sectors.js?v=20261204-2"></script>
+<script src="assets/js/data-loader.js?v=20261204-2"></script>
+<script src="assets/js/requirements-extractor.js?v=20261204-2"></script>
+<script src="assets/js/role-meta.js?v=20261204-2"></script>
+<script src="assets/js/chart-kit.js?v=20261204-2"></script>
+<script src="assets/js/dashboard.js?v=20261204-2"></script>
 
 <!-- Back-to-top button -->
 <style>
