@@ -1,6 +1,7 @@
 /* ============================================================================
    Landing page - build sector cards from SECTORS (assets/js/sectors.js) and
-   fill each with LIVE counts computed directly from data/<country>/<sector>.csv.
+   fill each with the number of counted postings, computed from
+   data/<country>/<sector>.csv under the same publication rules as the dashboard.
 
    The count is always read from the real CSV, so it can never go stale when the
    data changes - no build step, no cached JSON. Counting is a single fast,
@@ -60,78 +61,34 @@
         }
         el.innerHTML =
           '<span class="stat-num mono">' + fmt(n) + '</span>' +
-          '<span class="stat-unit">postings</span>' +
+          '<span class="stat-unit">postings counted</span>' +
           (dMin && dMax ? '<span class="stat-sep">\u00b7</span>' +
             '<span class="stat-range">' + tidyDate(dMin) + ' to ' + tidyDate(dMax) + '</span>' : '');
       }
 
+      /* Count the postings the dashboard counts: the same publication rules
+         (GATI_RULES in sectors.js: duplicates, no occupation code, outside the
+         sector's ISCO groups, unclear employer sector), and the posting-date
+         range of those postings. The public files are slim, so a full parse
+         is quick. */
       function countCsv(text){
-        /* trim trailing blank lines so they don't count as a row */
-        var end = text.length;
-        while (end > 0 && (text[end-1] === "\n" || text[end-1] === "\r")) end--;
-        text = text.slice(0, end);
-        if (!text) return { n: 0 };
-
-        /* header row has no embedded newlines: read up to first unquoted \n.
-           Headers never contain quotes in these files, so a plain search is safe. */
-        var hEnd = text.indexOf("\n");
-        if (hEnd === -1) return { n: 0 };
-        var header = text.slice(0, hEnd).replace(/\r$/, "");
-        var cols = header.split(",").map(function(c){ return c.replace(/^"|"$/g, "").trim(); });
-        var dIdx = cols.indexOf("Date_Posted");
-        if (dIdx === -1) dIdx = cols.indexOf("Date_Scraped");
-
-        /* Count rows by scanning for the NEXT newline that sits outside any
-           open quote. We jump between quotes and newlines with indexOf (bulk,
-           fast) rather than inspecting every character. A row boundary is a
-           newline encountered while not inside a quoted field. */
-        var n = 0, dMin = null, dMax = null;
-        var i = hEnd + 1, N = text.length, rowStart = i, inQ = false;
-        while (i < N){
-          var nextQ = text.indexOf('"', i);
-          var nextNL = text.indexOf("\n", i);
-          if (nextNL === -1) nextNL = N;
-
-          if (!inQ && (nextQ === -1 || nextNL < nextQ)){
-            /* a real row boundary */
-            if (nextNL > rowStart){
-              n++;
-              if (dIdx >= 0){
-                var line = text.slice(rowStart, nextNL);
-                var d = nthField(line, dIdx);
-                if (d){ if (!dMin || d < dMin) dMin = d; if (!dMax || d > dMax) dMax = d; }
-              }
-            }
-            rowStart = nextNL + 1;
-            i = nextNL + 1;
-          } else {
-            /* toggle quote state and continue from just past the quote */
-            inQ = !inQ;
-            i = nextQ + 1;
-          }
-        }
-        if (rowStart < N){   /* final row with no trailing newline */
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+        var parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+        var n = 0, dMin = null, dMax = null, seen = {};
+        (parsed.data || []).forEach(function (r) {
+          var why = GATI_RULES.reason({
+            key: r.Posting_Key || r.Job_ID || "",
+            isco4: parseInt(r.ISCO_4, 10), isco2: parseInt(r.ISCO_2, 10),
+            catClear: GATI_RULES.catClear(r.Employer_Category, r.Employer_Category_Confidence_Level)
+          }, sec, seen);
+          if (why) return;
           n++;
-          if (dIdx >= 0){
-            var lastD = nthField(text.slice(rowStart, N), dIdx);
-            if (lastD){ if (!dMin || lastD < dMin) dMin = lastD; if (!dMax || lastD > dMax) dMax = lastD; }
-          }
-        }
+          var d = (r.Date_Posted || "").slice(0, 10);
+          if (d){ if (!dMin || d < dMin) dMin = d; if (!dMax || d > dMax) dMax = d; }
+        });
         return { n: n, dMin: dMin, dMax: dMax };
       }
 
-      /* return the value of field #idx from one already-isolated CSV line */
-      function nthField(line, idx){
-        var out = "", cur = "", q = false, f = 0;
-        for (var i = 0; i < line.length; i++){
-          var c = line[i];
-          if (c === '"'){ if (q && line[i+1] === '"'){ cur += '"'; i++; } else q = !q; }
-          else if (c === "," && !q){ if (f === idx){ out = cur; break; } f++; cur = ""; }
-          else cur += c;
-        }
-        if (f === idx && !out) out = cur;
-        return out.replace(/\r$/, "").replace(/^"|"$/g, "").trim();
-      }
 
       /* ---- fast path: cache the count against the file's real identity -----
          A tiny HEAD request returns Content-Length + Last-Modified (a few
@@ -143,7 +100,8 @@
              no longer matches, and we recount automatically.
          This keeps the number 100% live (never a hand-maintained file) while
          costing a full download only when the data has actually changed. */
-      var CACHE_KEY = "gati:cardcount:" + GATI_COUNTRY + ":" + sec.id;
+      /* ":r2" = counted under the publication rules; older cached totals are ignored */
+      var CACHE_KEY = "gati:cardcount:r2:" + GATI_COUNTRY + ":" + sec.id;
 
       function readCache(){
         try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); }

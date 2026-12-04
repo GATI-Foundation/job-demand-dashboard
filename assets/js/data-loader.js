@@ -417,14 +417,36 @@ function buildDATA(rawRows, diag, sector) {
       visaTags: splitTags(pick(row, ["Visa_Tags"])),
       jobTags:  splitTags(pick(row, ["Job_Tags"])),
       isicCode: pick(row, ["Employer_ISIC_4", "ISIC_4", "ISIC_Code"]) || "",
-      catClear: (function(){
-                   var conf = (pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"]) || "").toLowerCase();
-                   var catV = (pick(row, ["Employer_Category"]) || "").trim();
-                   if (conf === "low") return 0;
-                   if (!catV || /^(not specified|not clear|unclear|unknown)$/i.test(catV)) return 0;
-                   return 1;
-                 })()
+      catClear: GATI_RULES.catClear(pick(row, ["Employer_Category"]),
+                   pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"])) ? 1 : 0
     });
+  });
+
+  /* 1b. Publication rules (PRD), applied once here so no viewer setting can
+         switch them off. The rules live in GATI_RULES (sectors.js) so the
+         sector cards count exactly the same postings. The counts travel in
+         DATA.meta so the data note can report them. */
+  var scope = (sector.scopeIsco || []).map(Number);
+  var excluded = { duplicate: 0, unclassified: 0, outOfScope: 0, unclearCat: 0 };
+  var codeLevels = { unit: 0, minor: 0, subMajor: 0, none: 0 };
+  var seenKey = {};
+  recs = recs.filter(function (r) {
+    if (!isNaN(r.isco4code)) codeLevels.unit++;
+    else if (!isNaN(r.isco3)) codeLevels.minor++;
+    else if (!isNaN(r.isco2)) codeLevels.subMajor++;
+    else codeLevels.none++;
+    var why = GATI_RULES.reason({ key: r.jobId, isco4: r.isco4code, isco2: r.isco2, catClear: r.catClear }, sector, seenKey);
+    if (why) { excluded[why]++; return false; }
+    return true;
+  });
+
+  /* who placed each counted posting: direct employer, agency or aggregator */
+  var advertiser = {};
+  recs.forEach(function (r) {
+    var a = /agency/i.test(r.empCat) ? "Recruitment agency" :
+            /aggregator|intermediary/i.test(r.empCat) ? "Job aggregator or intermediary" :
+            /direct/i.test(r.empCat) ? "Direct employer" : "Not clear";
+    advertiser[a] = (advertiser[a] || 0) + 1;
   });
 
   /* 2. Lookups. */
@@ -567,6 +589,8 @@ function buildDATA(rawRows, diag, sector) {
             firstPosted: firstPosted, lastPosted: lastPosted,
             collectedOn: collectedMax ? new Date(collectedMax) : lastPosted,
             scraped: rawRows.length, clinical: rows.length,
+            loaded: rawRows.length, excluded: excluded, codeLevels: codeLevels,
+            advertiser: advertiser, scopeIsco: scope,
             cols: diag.headers || [] },
     roleGroups: roleGroups, roleTable: roleTable,
     isco3Table: isco3Table, isco4Table: isco4Table,

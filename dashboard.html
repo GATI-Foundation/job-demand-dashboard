@@ -10,8 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-2">
-<link rel="stylesheet" href="assets/css/footer.css?v=20261204-2">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-3">
+<link rel="stylesheet" href="assets/css/footer.css?v=20261204-3">
 </head>
 <body>
 
@@ -36,11 +36,6 @@
     <select id="flt-isic" onchange="applyFilters()" aria-label="Filter by employer type">
       <option value="ALL">All Employer Types</option>
     </select>
-    <div class="hdr-toggles">
-      <label title="Removes rows that repeat the exact same Job ID (a scraping artifact). The current files have no repeated IDs, so this changes nothing today."><input type="checkbox" id="flt-genuine" checked onchange="applyFilters()"> Remove Duplicate Job IDs</label>
-      <label title="Hides postings whose employer industry could not be identified with confidence (Low confidence, empty or unclear)."><input type="checkbox" id="flt-clearcat" checked onchange="applyFilters()"> Hide Unclear Employer Categories</label>
-      <label title="Hides postings that have no ISCO-08 occupation code."><input type="checkbox" id="flt-clearocc" checked onchange="applyFilters()"> Hide Unclassified Occupations</label>
-    </div>
     <button type="button" id="flt-reset" class="hdr-reset" onclick="resetFilters()" disabled
             title="Reset all filters to the default view" aria-label="Reset all filters to the default view">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.2 1.8v2.8H5"/></svg>
@@ -117,6 +112,12 @@
     <div class="card-head" data-unvalidated>Who Is Hiring?</div>
     <div class="card-sub">The ten largest employer sectors by demand, each measured as a percentage of all postings, with the full card width so every sector name is readable. The Classifications tab carries the full sector list and a guide to what each category includes.</div>
     <div class="card-body"><div id="chart-isic"></div></div>
+  </div>
+
+  <div class="card card-b" style="margin-top:14px">
+    <div class="card-head">Who Placed the Postings</div>
+    <div class="card-sub">Postings placed directly by employers, by recruitment agencies and by job aggregators. In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), so agency postings are less likely to lead to international hiring. Agency postings may also give the agency's office rather than the workplace.</div>
+    <div class="card-body"><div id="chart-advertiser"></div></div>
   </div>
 
   <div class="card card-t" style="margin-top:14px">
@@ -286,12 +287,12 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261204-2"></script>
-<script src="assets/js/data-loader.js?v=20261204-2"></script>
-<script src="assets/js/requirements-extractor.js?v=20261204-2"></script>
-<script src="assets/js/role-meta.js?v=20261204-2"></script>
-<script src="assets/js/chart-kit.js?v=20261204-2"></script>
-<script src="assets/js/dashboard.js?v=20261204-2"></script>
+<script src="assets/js/sectors.js?v=20261204-3"></script>
+<script src="assets/js/data-loader.js?v=20261204-3"></script>
+<script src="assets/js/requirements-extractor.js?v=20261204-3"></script>
+<script src="assets/js/role-meta.js?v=20261204-3"></script>
+<script src="assets/js/chart-kit.js?v=20261204-3"></script>
+<script src="assets/js/dashboard.js?v=20261204-3"></script>
 
 <!-- Back-to-top button -->
 <style>
