@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:meta": "node scripts/build-meta.mjs"
+    "build:meta": "node scripts/build-meta.mjs",
+    "build:data": "node scripts/build-public-data.mjs"
   }
 }

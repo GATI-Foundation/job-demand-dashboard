@@ -171,7 +171,6 @@ function initDashboard(){
   document.querySelectorAll('.tab-panel').forEach(function(p){ p.hidden = false; });
   fillDataBanner();
   renderAll();
-  renderExplorer();
 }
 
 function populateFilters(){
@@ -254,7 +253,7 @@ function getRows(){
 var DEFAULT_FILTERS = { filterState:'ALL', filterIsic:'ALL', filterGenuine:true, filterClearCat:true, filterClearOcc:true };
 
 function filtersAreDefault(){
-  return Object.keys(DEFAULT_FILTERS).every(function(k){ return APP[k] === DEFAULT_FILTERS[k]; }) && !EXP_SEARCH;
+  return Object.keys(DEFAULT_FILTERS).every(function(k){ return APP[k] === DEFAULT_FILTERS[k]; });
 }
 /* The Reset button lights up only when something differs from the default view. */
 function updateResetBtn(){
@@ -268,8 +267,6 @@ function resetFilters(){
   document.getElementById('flt-genuine').checked = true;
   var fc = document.getElementById('flt-clearcat'); if (fc) fc.checked = true;
   var fo = document.getElementById('flt-clearocc'); if (fo) fo.checked = true;
-  var es = document.getElementById('exp-search'); if (es) es.value = '';
-  EXP_SEARCH = '';
   applyFilters();
 }
 
@@ -281,7 +278,6 @@ function applyFilters(){
   APP.filterClearCat = _fc ? _fc.checked : true;
   var _fo = document.getElementById('flt-clearocc');
   APP.filterClearOcc = _fo ? _fo.checked : true;
-  EXP_PAGE = 0;
   updateResetBtn();
   renderAll();
 }
@@ -298,7 +294,7 @@ function showTab(id, btn){
   if (id==='roles')      renderRoleTab(rows, APP.activeRole);
   if (id==='regional'){  renderStateBar(rows); renderStateTable(rows); initMap(); }
   if (id==='regional')   tierSectors(rows);
-  if (id==='explorer'){  renderExplorer(); tierTitles(rows); }
+  if (id==='explorer')   tierTitles(rows);
   if (id==='classify')   renderClassifications(rows);
 
   /* Run the heavy requirements extractor lazily - only when the user opens
@@ -322,11 +318,11 @@ function renderAll(){
   document.getElementById('filter-count').textContent = fmt(rows.length) + ' postings';
   updateKPIs(rows); renderAlert(rows);
   renderTop10(rows); renderCrossTab(rows);
-  renderTrend(rows); renderIsicBar(rows); tierEmployers(rows); renderOverviewRegions(rows);
+  renderTrend(rows); renderIsicBar(rows); renderOverviewRegions(rows);
   if (APP.activeTab==='roles')      renderRoleTab(rows, APP.activeRole);
   if (APP.activeTab==='regional'){  renderStateBar(rows); renderStateTable(rows); }
   if (APP.activeTab==='regional')   tierSectors(rows);
-  if (APP.activeTab==='explorer'){  renderExplorer(); tierTitles(rows); }
+  if (APP.activeTab==='explorer')   tierTitles(rows);
   if (APP.activeTab==='classify')   renderClassifications(rows);
   tagClassifications();
 }
@@ -336,13 +332,13 @@ var CLS_TAGS = {
   'chart-top10':'o4', 'chart-cross':'o4e', 'chart-trend':'o2', 'chart-isic':'e',
   'ctx-state-occ':'o4', 'ctx-occ-states':'o4', 'ctx-matrix':'o4', 'ctx-summary-table':'o4e',
   'tier-occ-bar':'o4', 'tier-occ-sector':'o4e', 'tier-occ-table':'o4e', 'tier-title-table':'o4e',
-  'tier-region-mix':'o4', 'tier-region-table':'o4e', 'tier-emp-bar':'e', 'tier-emp-table':'o4e',
+  'tier-region-mix':'o4', 'tier-region-table':'o4e',
   'tier-sector-bar':'e', 'tier-sector-geo':'e', 'tier-sector-table':'o4e',
   'chart-states':'e', 'isco4-chart':'o4', 'explorer-table':'o4e', 'sector-chart':'e',
   'explorer-isic-table':'e', 'explorer-isic-guide':'e',
   'cls-region-table':'o4', 'cls-conc-table':'o4', 'cls-state':'o4'
 };
-var CLS_PREFIX = { 'rc-top-':'o4', 'rc-isic-':'e', 'rc-cos-':'e', 'rc-empbysec-':'e' };
+var CLS_PREFIX = { 'rc-top-':'o4', 'rc-isic-':'e' };
 function clsText(k){
   var o4 = 'Occupations: ISCO-08 unit groups (4-digit)';
   var o2 = 'Occupations: ISCO-08 sub-major groups (2-digit)';
@@ -639,13 +635,7 @@ function buildRoleTab(){
           '<div class="card-head" style="margin-top:4px">'+catPC()+'</div>'+
           '<div class="card-sub">Which '+catPL()+' advertise for this occupation</div>'+
           '<div class="card-body"><div id="rc-isic-'+g.code+'"></div></div></div>'+
-      '</div>'+
-      '<div class="card card-b"><div class="card-head">Top Hiring Companies</div>'+
-        '<div class="card-sub">Employers with the most openings (all states). Colour indicates '+catL()+'.</div>'+
-        '<div class="card-body"><div id="rc-cos-'+g.code+'" style="height:330px"></div></div></div>'+
-      '<div class="card card-g" style="margin-top:14px"><div class="card-head">Top 10 Employers &amp; Top 10 '+catPC()+'</div>'+
-        '<div class="card-sub">Leading hiring organisations within each '+catL()+' for this occupation</div>'+
-        '<div class="tbl-wrap" id="rc-empbysec-'+g.code+'"></div></div>';
+      '</div>';
     wrap.appendChild(p);
   });
   APP.activeRole = DATA.roleGroups.length ? DATA.roleGroups[0].code : null;
@@ -705,58 +695,6 @@ function renderRoleTab(rows, code){
   }).sort(function(a,b){ return b.count-a.count; }).slice(0,10);
   hBar('rc-isic-'+code, itemsS, { total:tot, wrap:24,
        ofWhat:'postings in this occupation', title:g.name+': '+catPL() });
-
-  /* Top companies (pre-computed) */
-  var cos=(DATA.companies[String(code)]||[]).slice(0,15).map(function(d){
-    return { label:d.name, count:d.count, color:isicColor(d.isic) };
-  });
-  hBar('rc-cos-'+code, cos, { total:tot, pct:false, wrap:26, tick:9.5,
-       ofWhat:'postings in this group', title:g.name+': top employers' });
-
-  renderEmployersBySector(code);
-}
-
-function renderEmployersBySector(code){
-  var el=document.getElementById('rc-empbysec-'+code); if(!el) return;
-  var bySector=(DATA.sectorEmployers && DATA.sectorEmployers[String(code)]) || {};
-  var cos=(DATA.companies[String(code)]||[]);
-  if(!cos.length && !Object.keys(bySector).length){
-    el.innerHTML='<p style="padding:12px;color:#7A9C9C;font-size:11px">No employer data available.</p>'; return;
-  }
-
-  /* Table A - the ten most active employers for this occupation, flat. */
-  var html='<div class="card-head" style="padding-left:0;font-size:12px">Top 10 Employers</div>'+
-    '<table class="data-tbl" style="margin-bottom:16px"><thead><tr>'+
-    '<th style="width:28px;text-align:center">#</th><th>Employer</th><th>'+catC()+'</th>'+
-    '<th style="text-align:right">Postings</th></tr></thead><tbody>';
-  cos.slice(0,10).forEach(function(e,i){
-    html+='<tr><td style="color:#7A9C9C;font-size:10px;text-align:center">'+(i+1)+'</td>'+
-      '<td><b>'+esc(e.name)+'</b></td><td style="color:'+isicColor(e.isic)+'">'+esc(e.isic||'-')+'</td>'+
-      '<td class="cnt" style="text-align:right">'+fmt(e.count)+'</td></tr>';
-  });
-  html+='</tbody></table>';
-
-  /* Table B - the ten largest sectors for this occupation, three employers each. */
-  var sectors=Object.keys(bySector).filter(function(s2){ return bySector[s2]&&bySector[s2].length>0; })
-    .sort(function(a,b){
-      var sa=bySector[a].reduce(function(x,e){return x+e.count;},0);
-      var sb=bySector[b].reduce(function(x,e){return x+e.count;},0);
-      return sb-sa;
-    }).slice(0,10);
-  html+='<div class="card-head" style="padding-left:0;font-size:12px">Top 10 '+catPC()+' \u00b7 leading employers in each</div>'+
-    '<table class="data-tbl"><thead><tr>'+
-    '<th style="width:36%">'+catC()+'</th><th style="width:28px;text-align:center">#</th>'+
-    '<th>Employer</th><th style="text-align:right">Postings</th></tr></thead><tbody>';
-  sectors.forEach(function(sector){
-    var emps=(bySector[sector]||[]).slice(0,3), col=isicColor(sector);
-    emps.forEach(function(e,i){
-      html+='<tr>';
-      if(i===0) html+='<td rowspan="'+emps.length+'" style="font-weight:600;color:'+col+';vertical-align:middle;border-left:3px solid '+col+'">'+esc(sector)+'</td>';
-      html+='<td style="color:#7A9C9C;font-size:10px;text-align:center">'+(i+1)+'</td>'+
-        '<td>'+esc(e.name)+'</td><td class="cnt" style="text-align:right">'+fmt(e.count)+'</td></tr>';
-    });
-  });
-  el.innerHTML=html+'</tbody></table>';
 }
 
 /* ======= MAP ============================================================== */
@@ -847,10 +785,10 @@ function renderStateTable(rows){
   document.getElementById('state-table').innerHTML=html+'</tbody></table>';
 }
 
-/* ======= DATA EXPLORER ==================================================== */
-var EXP_PAGE=0, EXP_SEARCH='', EXP_PS=50, _rowToIdx=null;
+/* ======= ROW INDEX ======================================================== */
+var _rowToIdx=null;
 
-/* Maps a row array back to its index so the raw text columns can be read. */
+/* Maps a row array back to its index so the per-row columns can be read. */
 function ensureIdx(){
   if(!_rowToIdx){ _rowToIdx=new Map(); DATA.rows.forEach(function(r,i){ _rowToIdx.set(r,i); }); }
 }
@@ -924,12 +862,6 @@ function renderIsicGuide(){
   el.innerHTML=html+'</tbody></table>';
 }
 
-function renderExplorer(){
-  /* The Data Explorer carries only the full posting-level table; the summary
-     views live in the Classifications tab. */
-  renderFullTable();
-}
-
 function renderSummaries(){
   /* Occupation summary at the four-digit ISCO-4 level, respecting active filters. */
   var rows=getRows(), agg={};
@@ -984,80 +916,6 @@ function renderSectorSummary(){
     el2.innerHTML=h2+'</tbody></table>';
   }
 }
-function explorerSearch(){ EXP_SEARCH=document.getElementById('exp-search').value.toLowerCase(); EXP_PAGE=0; updateResetBtn(); renderFullTable(); }
-
-function renderFullTable(){
-  ensureIdx();
-  var rows=getRows();
-  var R=DATA.raw;
-  var decoded=rows.map(function(r){
-    var i=_rowToIdx.get(r);
-    return {
-      title:R.title[i]||'', date:R.date[i]||'', company:R.company[i]||'',
-      empCat:R.empCat[i]||'', salary:R.salary[i]||'', desc:R.desc[i]||'',
-      req:R.req[i]||'', benefits:R.benefits[i]||'', workType:R.workType[i]||'', url:R.url[i]||'',
-      state:r[0]>=0?DATA.lookup.states[r[0]]:'',
-      isic:r[1]>=0?DATA.lookup.isic[r[1]]:'',
-      grp:(typeof ISCO3_NAMES!=='undefined'&&ISCO3_NAMES[r[3]])||(r[3]?'ISCO '+r[3]:''),
-      occ:(r[4]>=0?DATA.lookup.isco4[r[4]]:null)||'Other',
-      empType:DATA.lookup.empTypes[r[5]]||''
-    };
-  });
-  if(EXP_SEARCH){
-    var q=EXP_SEARCH;
-    decoded=decoded.filter(function(d){
-      return d.title.toLowerCase().indexOf(q)>=0 || d.state.toLowerCase().indexOf(q)>=0 ||
-        d.grp.toLowerCase().indexOf(q)>=0 || d.occ.toLowerCase().indexOf(q)>=0 ||
-        d.company.toLowerCase().indexOf(q)>=0 || d.isic.toLowerCase().indexOf(q)>=0 ||
-        d.desc.toLowerCase().indexOf(q)>=0 || d.empCat.toLowerCase().indexOf(q)>=0;
-    });
-  }
-  var total=decoded.length, totalPages=Math.max(1,Math.ceil(total/EXP_PS));
-  EXP_PAGE=Math.min(EXP_PAGE,totalPages-1);
-  var page=decoded.slice(EXP_PAGE*EXP_PS,(EXP_PAGE+1)*EXP_PS);
-
-  var html='<table class="data-tbl" style="min-width:1800px"><thead><tr>'+
-    '<th style="min-width:30px">#</th><th style="min-width:200px">Job Title</th>'+
-    '<th style="min-width:90px">Date Posted</th><th style="min-width:140px">Company</th>'+
-    '<th style="min-width:130px">State</th><th style="min-width:160px">Occupation (ISCO-4)</th>'+
-    '<th style="min-width:170px">Occupation (ISCO-4)</th><th style="min-width:150px">'+catC()+'</th>'+
-    '<th style="min-width:120px">Listing Type</th><th style="min-width:130px">Contract Type</th>'+
-    '<th style="min-width:80px">Salary</th><th style="min-width:80px">Work Type</th>'+
-    '<th style="min-width:300px">Description</th><th style="min-width:220px">Requirements</th>'+
-    '<th style="min-width:200px">Benefits</th><th style="min-width:60px">URL</th></tr></thead><tbody>';
-  page.forEach(function(d,i){
-    var rowNum=EXP_PAGE*EXP_PS+i+1;
-    html+='<tr>'+
-      '<td style="color:#7A9C9C;font-size:10px;white-space:nowrap">'+rowNum+'</td>'+
-      '<td><b style="font-size:11px;color:#0F2E2E">'+esc(d.title)+'</b></td>'+
-      '<td style="white-space:nowrap;font-size:10px">'+esc(d.date)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.company)+'</td>'+
-      '<td style="font-size:10px"><b>'+esc(d.state)+'</b></td>'+
-      '<td style="color:#1A7B7A;font-size:10px">'+esc(d.occ)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.grp)+'</td>'+
-      '<td style="font-size:10px">'+esc(d.isic)+'</td>'+
-      '<td style="font-size:10px;color:#7A9C9C">'+esc(d.empCat)+'</td>'+
-      '<td style="font-size:10px;white-space:nowrap">'+esc(d.empType)+'</td>'+
-      '<td style="font-size:10px;color:#D4940A">'+esc(d.salary)+'</td>'+
-      '<td style="font-size:10px;white-space:nowrap">'+esc(d.workType)+'</td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.desc)+'">'+esc(d.desc)+'</div></td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.req)+'">'+esc(d.req)+'</div></td>'+
-      '<td class="desc-cell"><div class="clampy" title="'+esc(d.benefits)+'">'+esc(d.benefits)+'</div></td>'+
-      '<td class="link-cell">'+(d.url?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">View</a>':'')+'</td>'+
-      '</tr>';
-  });
-  document.getElementById('explorer-full').innerHTML=html+'</tbody></table>';
-
-  var navEl=document.getElementById('explorer-nav');
-  var btnOn='padding:5px 12px;border:1px solid #D4E5E5;border-radius:6px;background:#fff;font-family:Outfit,sans-serif;font-size:11px;cursor:pointer;color:#1A7B7A;font-weight:600';
-  var btnOff='padding:5px 12px;border:1px solid #D4E5E5;border-radius:6px;background:#F2F6F6;font-family:Outfit,sans-serif;font-size:11px;cursor:default;color:#B0C8C8';
-  window._expTotalPages=totalPages;
-  navEl.innerHTML=
-    '<button style="'+(EXP_PAGE===0?btnOff:btnOn)+'" '+(EXP_PAGE===0?'disabled':'')+' onclick="EXP_PAGE=Math.max(0,EXP_PAGE-1);renderFullTable()">Prev</button>'+
-    '<span style="color:#3D6060">Page <b>'+(EXP_PAGE+1)+'</b> of <b>'+totalPages+'</b> · <b>'+fmt(total)+'</b> matching postings</span>'+
-    '<button style="'+(EXP_PAGE>=totalPages-1?btnOff:btnOn)+'" '+(EXP_PAGE>=totalPages-1?'disabled':'')+' onclick="EXP_PAGE=Math.min(window._expTotalPages-1,EXP_PAGE+1);renderFullTable()">Next</button>';
-}
-
 /* ======= CLASSIFICATIONS (ISCO-4 occupations + ISIC-2 sectors, national + regional) === */
 var CLS_VIEW='national';
 function showClassView(v, btn){
@@ -1451,7 +1309,6 @@ function renderTiers(){
   if (TIER_VIEW==='occ')      tierOccupations(rows);
   if (TIER_VIEW==='title')    tierTitles(rows);
   if (TIER_VIEW==='region')   tierRegions(rows);
-  if (TIER_VIEW==='employer') tierEmployers(rows);
   if (TIER_VIEW==='sector')   tierSectors(rows);
 }
 
@@ -1638,46 +1495,6 @@ function tierRegions(rows){
   document.getElementById('tier-region-table').innerHTML = h + '</tbody></table>';
 }
 
-/* ---- 4. Employers --------------------------------------------------------- */
-function tierEmployers(rows){
-  ensureIdx();
-  var total = rows.length, c = {}, byCo = {};
-  rows.forEach(function(r){
-    var n = (DATA.raw.company[_rowToIdx.get(r)] || '').trim();
-    if (!n || n==='-') return;
-    c[n] = (c[n]||0)+1;
-    (byCo[n]=byCo[n]||[]).push(r);
-  });
-  var ranked = rankOf(c, total), top = ranked.slice(0, 25);
-
-  var top10e = ranked.slice(0,10).reduce(function(s2,d){ return s2+d.count; },0);
-  ensureIdx();
-  var staffN = rows.filter(function(r){ return /recruitment agency|job aggregator/i.test(DATA.raw.empCat[_rowToIdx.get(r)]||''); }).length;
-  kpi('temp-k1', fmt(ranked.length), 'Distinct Employers', 'Companies advertising at least one posting in the selection');
-  kpi('temp-k2', ranked[0] ? ranked[0].label : '-', 'Most Active Employer', ranked[0] ? fmt(ranked[0].count)+' postings, '+ranked[0].share.toFixed(1)+'% of the selection' : '');
-  kpi('temp-k3', pct(top10e,total)+'%', 'Share of the 10 Largest Employers', fmt(top10e)+' postings come from the ten most active companies');
-  kpi('temp-k4', pct(staffN,total)+'%', 'Advertised via Agencies', fmt(staffN)+' postings were listed by recruitment agencies or aggregators');
-
-  hBar('tier-emp-bar', top.slice(0, 10).map(function(d){
-    var sub = byCo[d.label] || [];
-    var sec = leadBy(sub, function(r){ return r[1]>=0 ? DATA.lookup.isic[r[1]] : null; });
-    return { label:d.label, count:d.count, color:isicColor(sec) };
-  }), { total:total, pct:false, wrap:30, ofWhat:'postings',
-        title:'Top 10 employers by postings' });
-
-  var h = '<table class="data-tbl"><thead><tr><th>Rank</th><th>Employer</th><th>Postings</th><th>Share</th>'+
-          '<th>Employer sector</th><th>Leading occupation</th><th>Leading region</th></tr></thead><tbody>';
-  top.forEach(function(d, i){
-    var sub = byCo[d.label] || [];
-    h += '<tr><td class="num">'+(i+1)+'</td><td><b>'+esc(d.label)+'</b></td>'+
-         '<td class="cnt">'+fmt(d.count)+'</td><td class="num">'+d.share.toFixed(1)+'%</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[1]>=0 ? DATA.lookup.isic[r[1]] : null; }))+'</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[4]>=0 ? DATA.lookup.isco4[r[4]] : null; }))+'</td>'+
-         '<td>'+esc(leadBy(sub, function(r){ return r[0]>=0 ? DATA.lookup.states[r[0]] : null; }))+'</td></tr>';
-  });
-  document.getElementById('tier-emp-table').innerHTML = h + '</tbody></table>';
-}
-
 /* ---- 5. Employer sectors -------------------------------------------------- */
 function tierSectors(rows){
   ensureIdx();
@@ -1694,8 +1511,8 @@ function tierSectors(rows){
   rows.forEach(function(r){
     if (r[1]<0) return;
     var sec2 = DATA.lookup.isic[r[1]];
-    var co = (DATA.raw.company[_rowToIdx.get(r)] || '').trim();
-    if (co && co!=='-') (coBySec[sec2]=coBySec[sec2]||{})[co]=1;
+    var co = DATA.raw.empKey[_rowToIdx.get(r)];
+    if (co) (coBySec[sec2]=coBySec[sec2]||{})[co]=1;
   });
   var allCos = {};
   Object.keys(coBySec).forEach(function(sec2){ Object.keys(coBySec[sec2]).forEach(function(co){ allCos[co]=1; }); });
@@ -1755,7 +1572,7 @@ function tierSectors(rows){
   top.forEach(function(d, i){
     var sub = bySec[d.label] || [];
     var cos = {};
-    sub.forEach(function(r){ var n = DATA.raw.company[_rowToIdx.get(r)]; if (n && n!=='-') cos[n]=1; });
+    sub.forEach(function(r){ var n = DATA.raw.empKey[_rowToIdx.get(r)]; if (n) cos[n]=1; });
     h += '<tr><td class="num">'+(i+1)+'</td><td><b>'+esc(d.label)+'</b></td>'+
          '<td class="cnt">'+fmt(d.count)+'</td><td class="num">'+d.share.toFixed(1)+'%</td>'+
          '<td class="num">'+fmt(Object.keys(cos).length)+'</td>'+
