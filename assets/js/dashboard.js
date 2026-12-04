@@ -88,7 +88,7 @@ window.addEventListener('load', function(){
   document.getElementById('hdr-t1').textContent = sector.label + ' Demand Intelligence';
   document.getElementById('hdr-t2').textContent =
     (APP.region ? APP.region.label : 'Germany') + ' · ' + (sector.source || 'StepStone Germany');
-  document.getElementById('map-head').textContent = sector.label + ' Vacancies Across ' + (APP.region? APP.region.label : 'Germany');
+  document.getElementById('map-head').textContent = sector.label + ' Job Postings Across ' + (APP.region? APP.region.label : 'Germany');
   document.getElementById('foot-sector').textContent = sector.label;
   applyCatTerms();
   document.title = 'GATI · ' + sector.label + ' Demand Intelligence';
@@ -832,7 +832,7 @@ function renderMap(){
         layer.bindTooltip(
           '<div style="font-family:Outfit,sans-serif;min-width:210px">'+
           '<div style="font-size:14px;font-weight:700;color:#0F5B5A;border-bottom:2px solid #D4940A;padding-bottom:5px;margin-bottom:8px">'+esc(en)+'</div>'+
-          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Vacancies</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
+          '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#3D6060">Postings</span><b style="color:#1A7B7A;font-size:15px">'+d.hc.toLocaleString('en-US')+'</b></div>'+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Top Roles</div>'+rh+
           '<div style="font-size:9px;font-weight:700;color:#7A9C9C;text-transform:uppercase;margin:8px 0 3px">Top '+catC()+'</div>'+
           '<div style="color:#D4940A;font-weight:600">'+esc(d.topEmp)+'</div></div>',
@@ -855,7 +855,7 @@ function renderMap(){
   var leg=L.control({position:'bottomright'});
   leg.onAdd=function(){ var d=L.DomUtil.create('div');
     d.style.cssText='background:white;padding:10px 14px;border-radius:8px;font-family:Outfit,sans-serif;font-size:11px;border:1px solid #D4E5E5;box-shadow:0 2px 8px rgba(15,46,46,.1)';
-    d.innerHTML='<b style="color:#0F2E2E">Vacancies</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
+    d.innerHTML='<b style="color:#0F2E2E">Postings</b><br><div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="width:80px;height:12px;background:linear-gradient(to right,#E5F2F2,#0F5B5A);border-radius:2px"></div></div><div style="display:flex;justify-content:space-between;width:80px;font-size:9px;color:#7A9C9C;margin-top:2px"><span>Low</span><span>High</span></div>';
     return d; };
   leg.addTo(APP.leafletMap);
   var el=document.getElementById('geo-insight');
