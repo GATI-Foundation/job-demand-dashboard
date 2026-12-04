@@ -6,9 +6,10 @@
    differed), with the same context vetoes that kill the known false positives
    ("unlimited employment contract", EEO boilerplate, "Visa Card Gold",
    organising visas for clients as a job task).
-   Runs client-side over the loaded rows and feeds the Qualifications & Skills
-   tab with visa and job-requirement classifications for the top 10 ISCO-4
-   occupations.
+   The rules run at build time over each posting's text
+   (scripts/build-public-data.mjs) and the published files carry only the
+   resulting tags. In the browser, run() aggregates those tags for the top 10
+   ISCO-4 occupations to feed the Qualifications and Visa tabs.
    ========================================================================== */
 
 var REQX = (function () {
@@ -174,8 +175,12 @@ var REQX = (function () {
         var agg = topSet[occ];
         if (!agg) continue;
         var ix = rowToIdx.get(r);
-        var text = collapse(R.req[ix]) + " || " + collapse(R.desc[ix]) + " || " + collapse(R.title[ix]);
-        var out = extractOne(text);
+        /* Public files carry the tags pre-computed at build time
+           (scripts/build-public-data.mjs) and no posting text. Fall back to
+           extracting from text only if a full file is loaded locally. */
+        var out = R.visaTags
+          ? { visa: R.visaTags[ix] || [], job: R.jobTags[ix] || [] }
+          : extractOne(collapse(R.req && R.req[ix]) + " || " + collapse(R.desc && R.desc[ix]) + " || " + collapse(R.title[ix]));
         agg.total++;
         if (out.visa.length) agg.anyVisa++;
         out.visa.forEach(function(t){ agg.visa[t] = (agg.visa[t]||0)+1; });

@@ -15,17 +15,14 @@
      DATA = {
        lookup:  { states[], isic[], isco4[], empTypes[], weekLabels[] },
        rows:    [[state, isic, isco2, isco3, isco4, emp, genuine, week], ...],
-       raw:     { title[], date[], company[], empCat[], salary[], desc[], req[],
-                  benefits[], workType[], url[] },                     // by row idx
+       raw:     { title[], date[], empKey[], empCat[], workType[],
+                  visaTags[][], jobTags[][] },                         // by row idx
        meta:    { total, dateRange, weeks, scraped, clinical, cols[] },
        roleGroups:   [ {code, name, color}, ... ],   // top ISCO-3, drives sub-tabs
        roleTable:    [ {isco3, name, count, ptPct, topEmp, topState}, ... ],
        isco3Table:   [ {code, name, count, pct}, ... ],            // ALL ISCO-3
        isco4Table:   [ {code, name, isco3, count, pct}, ... ],     // ALL ISCO-4
        stateGeo:     { <State>: {hc, topRoles[], topEmp}, ... },
-       companies:    { <isco3>: [ {name, count, isic}, ... ] },
-       companiesAll: [ {name, count, isic}, ... ],
-       sectorEmployers:{ <isco3>: { <sector>: [ {name, count}, ... ] } },
        isco4CodeByName:{ <isco4 name>: <numeric code> }
      }
 
@@ -378,9 +375,6 @@ function buildDATA(rawRows, diag, sector) {
     var sd = sRaw ? new Date(sRaw).getTime() : NaN;
     if (!isNaN(sd) && sd > collectedMax) collectedMax = sd;
 
-    var desc = pick(row, ["Description"]);
-    var req  = pick(row, ["Requirements"]);
-    var ben  = pick(row, ["Benefits"]);
 
     recs.push({
       state:    pick(row, ["State", "Bundesland", "Region"]) || "",
@@ -412,16 +406,16 @@ function buildDATA(rawRows, diag, sector) {
       emp:      pick(row, ["Employment_type", "Employment_Type", "Contract_Type"]) || "Not specified",
       date:     d,
       dateStr:  dRaw || "",
-      company:  pick(row, ["Company_Name", "Company", "Employer"]) || "-",
+      /* one-way employer key from the build step: counts distinct employers
+         without publishing names (scripts/build-public-data.mjs) */
+      empKey:   pick(row, ["Employer_Key"]) || "",
       title:    cleanTitleJS(pick(row, ["Job_Title", "Title"]),
                              pick(row, ["City"]), pick(row, ["State", "Bundesland", "Region"])) || "-",
       empCat:   pick(row, ["Employer_Type_Raw", "Employer_Category", "Employer_Type"]) || "",
-      salary:   pick(row, ["Salary", "Pay", "Compensation"]) || "",
-      desc:     desc || "",
-      req:      req || "",
-      benefits: ben || "",
       workType: pick(row, ["Work_Type", "Workplace", "Remote"]) || "",
-      jobId:    pick(row, ["Job_ID", "JobId", "Job_Id", "ID"]) || "",
+      jobId:    pick(row, ["Posting_Key", "Job_ID", "JobId", "Job_Id", "ID"]) || "",
+      visaTags: splitTags(pick(row, ["Visa_Tags"])),
+      jobTags:  splitTags(pick(row, ["Job_Tags"])),
       isicCode: pick(row, ["Employer_ISIC_4", "ISIC_4", "ISIC_Code"]) || "",
       catClear: (function(){
                    var conf = (pick(row, ["Employer_Category_Confidence_Level", "Employer_Category_Confidence"]) || "").toLowerCase();
@@ -429,8 +423,7 @@ function buildDATA(rawRows, diag, sector) {
                    if (conf === "low") return 0;
                    if (!catV || /^(not specified|not clear|unclear|unknown)$/i.test(catV)) return 0;
                    return 1;
-                 })(),
-      url:      pick(row, ["Job_URL", "URL", "Link", "Company_URL"]) || ""
+                 })()
     });
   });
 
@@ -474,11 +467,10 @@ function buildDATA(rawRows, diag, sector) {
 
   /* 4. Encode rows + raw arrays + aggregates in one pass. */
   var rows = [];
-  var raw = { title: [], date: [], company: [], empCat: [], salary: [],
-              desc: [], req: [], benefits: [], workType: [], url: [] };
+  var raw = { title: [], date: [], empKey: [], empCat: [], workType: [],
+              visaTags: [], jobTags: [] };
   var seen = {};
   var byState = {}, byRole = {}, byIsco3 = {}, byIsco4 = {};
-  var coRole = {}, coSec = {}, coAll = {};
 
   var _noId = 0;
   recs.forEach(function (r) {
@@ -499,10 +491,9 @@ function buildDATA(rawRows, diag, sector) {
       r.catClear
     ]);
 
-    raw.title.push(r.title);     raw.date.push(r.dateStr);   raw.company.push(r.company);
-    raw.empCat.push(r.empCat);   raw.salary.push(r.salary);  raw.desc.push(r.desc);
-    raw.req.push(r.req);         raw.benefits.push(r.benefits);
-    raw.workType.push(r.workType); raw.url.push(r.url);
+    raw.title.push(r.title);       raw.date.push(r.dateStr);   raw.empKey.push(r.empKey);
+    raw.empCat.push(r.empCat);     raw.workType.push(r.workType);
+    raw.visaTags.push(r.visaTags); raw.jobTags.push(r.jobTags);
 
     if (r.state) {
       var g = byState[r.state] || (byState[r.state] = { count: 0, roles: {}, emps: {} });
@@ -522,15 +513,9 @@ function buildDATA(rawRows, diag, sector) {
       if (r.state) rg.states[r.state] = (rg.states[r.state] || 0) + 1;
       if (isPartTime(r.emp)) rg.pt++;
 
-      var cr = coRole[k4] || (coRole[k4] = {});
-      var e = cr[r.company] || (cr[r.company] = { count: 0, isic: r.isic }); e.count++;
-      var cs = coSec[k4] || (coSec[k4] = {});
-      var ss = cs[r.isic] || (cs[r.isic] = {}); ss[r.company] = (ss[r.company] || 0) + 1;
-
       byIsco4[k4] = byIsco4[k4] || { count: 0, name: r.isco4nm, isco3: r.isco3 };
       byIsco4[k4].count++;
     }
-    var ca = coAll[r.company] || (coAll[r.company] = { count: 0, isic: r.isic }); ca.count++;
 
   });
 
@@ -571,31 +556,6 @@ function buildDATA(rawRows, diag, sector) {
     stateGeo[st] = { hc: g.count, topRoles: topKeys(g.roles, 3), topEmp: topKey(g.emps) || "-" };
   });
 
-  /* 7. companies per role + global. */
-  var companies = {};
-  Object.keys(coRole).forEach(function (code) {
-    companies[code] = Object.keys(coRole[code]).map(function (n) {
-      return { name: n, count: coRole[code][n].count, isic: coRole[code][n].isic };
-    }).filter(function (c) { return c.name && c.name !== "-"; })
-      .sort(function (a, b) { return b.count - a.count; }).slice(0, 15);
-  });
-  var companiesAll = Object.keys(coAll).map(function (n) {
-    return { name: n, count: coAll[n].count, isic: coAll[n].isic };
-  }).sort(function (a, b) { return b.count - a.count; });
-
-  /* 8. sectorEmployers: per role -> per sector -> top 10 employers. */
-  var sectorEmployers = {};
-  Object.keys(coSec).forEach(function (code) {
-    var out = {};
-    Object.keys(coSec[code]).forEach(function (sector) {
-      out[sector] = Object.keys(coSec[code][sector]).map(function (n) {
-        return { name: n, count: coSec[code][sector][n] };
-      }).filter(function (c) { return c.name && c.name !== "-"; })
-        .sort(function (a, b) { return b.count - a.count; }).slice(0, 10);
-    });
-    sectorEmployers[code] = out;
-  });
-
   var firstPosted = dated.length ? new Date(Math.min.apply(null, dated)) : null;
   var lastPosted  = dated.length ? new Date(Math.max.apply(null, dated)) : null;
   var dateRange = dated.length ? fmtDay(firstPosted) + " to " + fmtDay(lastPosted) : "-";
@@ -610,8 +570,7 @@ function buildDATA(rawRows, diag, sector) {
             cols: diag.headers || [] },
     roleGroups: roleGroups, roleTable: roleTable,
     isco3Table: isco3Table, isco4Table: isco4Table,
-    stateGeo: stateGeo, companies: companies, companiesAll: companiesAll,
-    sectorEmployers: sectorEmployers,
+    stateGeo: stateGeo,
     isco4CodeByName: isco4CodeByName,
     isicCodeByName: isicCodeByName
   };
@@ -640,6 +599,7 @@ var ISCO3_NAMES = {
   741:"Electrical Equipment Installers", 931:"Mining & Construction Labourers"
 };
 
+function splitTags(v) { return v ? String(v).split("|").filter(Boolean) : []; }
 function uniqueSorted(arr) { return Array.from(new Set(arr)).sort(); }
 function uniqueByFreq(arr) { var c = {}; arr.forEach(function (v) { c[v] = (c[v] || 0) + 1; });
   return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }); }

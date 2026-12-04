@@ -1,0 +1,9 @@
+# Full pipeline output: restricted, never committed
+data-private/
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
+.vercel
+node_modules/
