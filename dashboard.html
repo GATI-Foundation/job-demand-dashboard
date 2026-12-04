@@ -10,8 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-4">
-<link rel="stylesheet" href="assets/css/footer.css?v=20261204-4">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-5">
+<link rel="stylesheet" href="assets/css/footer.css?v=20261204-5">
 </head>
 <body>
 
@@ -62,11 +62,18 @@
   <button class="tab-btn" onclick="showTab('regional',this)">Regional Map</button>
   <button class="tab-btn" onclick="showTab('explorer',this)">Job Titles</button>
   <button class="tab-btn" onclick="showTab('classify',this)">Classifications</button>
+  <!-- static tabs are inserted before this toggle by buildStaticTabs() -->
+  <button type="button" id="dn-toggle" class="dn-toggle" aria-expanded="false" aria-controls="data-note" hidden
+          onclick="toggleDataNote()" title="Source, dates, what is counted, and limitations">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.9v.1"/></svg>
+    Data notes <span class="dn-chev" aria-hidden="true">&#9662;</span>
+  </button>
 </nav>
 
-<!-- DATA NOTE: source, dates, counts, filters, exclusions and limitations,
-     shown above every tab (filled by renderDataNote in dashboard.js) -->
-<div id="data-note" class="data-note" hidden></div>
+<!-- DATA NOTES: source, dates, counts, filters, exclusions and limitations.
+     Folded away by default and opened from the "Data notes" toggle at the end
+     of the tab bar (filled by renderDataNote in dashboard.js). -->
+<div id="data-note" class="data-note" role="region" aria-label="Data notes" hidden></div>
 
 <!-- LOAD / ERROR STATUS -->
 <div id="db-status">
@@ -79,7 +86,6 @@
 
 <!-- ====== OVERVIEW ====== -->
 <section id="tab-overview" class="tab-panel active" hidden>
-  <div class="data-banner" id="data-banner"></div>
 
   <div class="kpi-row">
     <div class="kpi-card"><div class="kpi-accent" style="background:#1A7B7A"></div><div class="kpi-body" id="kpi-total"></div></div>
@@ -116,7 +122,7 @@
 
   <div class="card card-b" style="margin-top:14px">
     <div class="card-head">Who Placed the Postings</div>
-    <div class="card-sub">Postings placed directly by employers, by recruitment agencies and by job aggregators. In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), so agency postings are less likely to lead to international hiring. Agency postings may also give the agency's office rather than the workplace.</div>
+    <div class="card-sub">Postings placed directly by employers, by recruitment agencies and by job aggregators. Data notes explain why this matters for hiring from outside the EU.</div>
     <div class="card-body"><div id="chart-advertiser"></div></div>
   </div>
 
@@ -287,12 +293,12 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261204-4"></script>
-<script src="assets/js/data-loader.js?v=20261204-4"></script>
-<script src="assets/js/requirements-extractor.js?v=20261204-4"></script>
-<script src="assets/js/role-meta.js?v=20261204-4"></script>
-<script src="assets/js/chart-kit.js?v=20261204-4"></script>
-<script src="assets/js/dashboard.js?v=20261204-4"></script>
+<script src="assets/js/sectors.js?v=20261204-5"></script>
+<script src="assets/js/data-loader.js?v=20261204-5"></script>
+<script src="assets/js/requirements-extractor.js?v=20261204-5"></script>
+<script src="assets/js/role-meta.js?v=20261204-5"></script>
+<script src="assets/js/chart-kit.js?v=20261204-5"></script>
+<script src="assets/js/dashboard.js?v=20261204-5"></script>
 
 <!-- Back-to-top button -->
 <style>
