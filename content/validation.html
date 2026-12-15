@@ -1,0 +1,39 @@
+<!-- Validation tab (shared by every sector). An independent benchmark: Cedefop's
+     EURES job vacancy dashboard, with data from the European Labour Authority.
+     Figures marked data-stat are filled in by dashboard.js for the open sector. -->
+<div class="insight-box">
+  <b>Validation.</b> This tab sets the dashboard beside an independent source: Cedefop's EURES job
+  vacancy dashboard, built with the European Labour Authority (ELA) from vacancies published on the
+  EURES portal. Use it to check whether the occupation mix in this dashboard matches what employers
+  register with public employment services, in Germany and across Europe.
+</div>
+
+<div class="card card-t">
+  <div class="card-head">EURES Job Vacancies by Country and Occupation</div>
+  <div class="card-sub">
+    <b>Source.</b> Cedefop Skills-OVATE, EURES job vacancy insights, with data from the European Labour
+    Authority. It covers EURES vacancies over the past four quarters. The exact dates are shown at the top
+    of the dashboard.<br>
+    <b>How to compare.</b> The view opens with Germany (DE) selected. Ctrl-click the <span data-stat="sector-name">sector</span>
+    groups in the 2-digit chart: <span data-stat="scope-names">the sector's ISCO groups</span>. Compare how large they
+    are against each other with this dashboard's Weekly Posting Volume and Classifications views.<br>
+    <b>Read with care.</b> EURES counts vacancies registered mainly through public employment services, so for
+    Germany it overlaps with the Bundesagentur f&uuml;r Arbeit data. This dashboard counts postings on
+    <span data-stat="source">its source</span>. The periods differ, and EURES groups occupations only at the 1-digit
+    and 2-digit level, so the comparison works for the occupation mix, not for exact counts.<br>
+    <b>Controls.</b> Ctrl-click to select several countries or occupations, click a selection again to clear it,
+    and reload the page to reset everything.
+  </div>
+  <div class="card-body val-body">
+    <div class="val-frame">
+      <iframe class="val-viz" loading="lazy" allowfullscreen
+              title="Cedefop EURES dashboard: job vacancies by country and occupation"
+              src="https://public.tableau.com/shared/8HG6SZ727?:embed=y&amp;:showVizHome=no&amp;:display_count=y&amp;:toolbar=yes&amp;:animate_transition=yes&amp;:language=en-US"></iframe>
+    </div>
+    <div class="val-links">
+      Source: Cedefop and the European Labour Authority, EURES job vacancy insights &middot;
+      <a href="https://public.tableau.com/app/profile/real.time.labour.market.intelligence/viz/shared/YW2T43DB4" target="_blank" rel="noopener">Open in Tableau Public</a> &middot;
+      <a href="https://www.cedefop.europa.eu/en/tools/skills-online-vacancies/ela-eures/countries-occupations" target="_blank" rel="noopener">Cedefop page</a>
+    </div>
+  </div>
+</div>

@@ -336,6 +336,24 @@ function markUnvalidated(scope){ initCardNotes(scope); }
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 
+/* ISCO-08 names for the groups a sector's scope can include (Validation tab). */
+var ISCO_NAMES = {
+  14:'Hospitality, retail and other services managers', 22:'Health professionals',
+  32:'Health associate professionals', 43:'Numerical and material recording clerks',
+  51:'Personal service workers', 53:'Personal care workers',
+  71:'Building and related trades workers', 72:'Metal, machinery and related trades workers',
+  74:'Electrical and electronic trades workers', 83:'Drivers and mobile plant operators',
+  91:'Cleaners and helpers', 93:'Labourers in mining, construction, manufacturing and transport',
+  94:'Food preparation assistants', 4224:'Hotel receptionists'
+};
+function scopeNames(codes){
+  var parts = (codes||[]).map(function(c){
+    var n = ISCO_NAMES[c];
+    return c >= 1000 ? c+' '+(n||'')+' (within '+String(c).slice(0,2)+')' : c+' '+(n||'');
+  });
+  return parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : (parts[0]||'');
+}
+
 /* Figures quoted in the narrative tabs (About & Methods) are computed from the
    loaded data rather than typed in, so they cannot drift from the files.
    <span data-stat="..."> placeholders are filled here.                     */
@@ -351,6 +369,9 @@ function fillStats(scope){
     if (r[3]===222) nurse++;
   });
   var v = {
+    'sector-name': APP.sector.label.toLowerCase(),
+    'scope-names': scopeNames(APP.sector.scopeIsco),
+    'source': APP.sector.source || 'StepStone Germany',
     'posted-from': fullDate(m.firstPosted), 'posted-to': fullDate(m.lastPosted), 'collected': fullDate(m.collectedOn),
     'shown': fmt(tot), 'onsite-pct': pct(onsite,tot)+'%', 'visa-pct': pct(visa,tot)+'%', 'nurse-pct': pct(nurse,tot)+'%'
   };
