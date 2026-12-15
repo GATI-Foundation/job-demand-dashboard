@@ -243,10 +243,10 @@ function renderDataNote(){
         (lv.minor ? ', '+pct(lv.minor,lvTot)+'% to a 3-digit minor group only' : '')+
         (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
-      '<li><b>Chart notes.</b> Click the <span class="info-btn info-demo" aria-hidden="true">i</span> next to a chart title to read how the chart is built.</li>' +
-      '<li><span class="info-btn info-rel info-demo" aria-hidden="true">i</span> <b>Not yet validated.</b> Charts with a purple mark split postings by state, city or employer type. '+
+      '<li><b>Chart notes.</b> Click the <button type="button" class="info-btn info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> next to a chart title to read how the chart is built. Clicking any i in this panel opens every note on the current tab.</li>' +
+      '<li><button type="button" class="info-btn info-rel info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Not yet validated.</b> Charts with a purple mark split postings by state, city or employer type. '+
         'They have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
-      '<li><span class="info-btn info-exp info-demo" aria-hidden="true">i</span> <b>Experimental.</b> Charts with an amber mark show visa and language signals from keyword rules whose accuracy has not yet been measured.</li>' +
+      '<li><button type="button" class="info-btn info-exp info-demo info-all" title="Open every note on this tab" aria-label="Open every note on this tab">i</button> <b>Experimental.</b> Charts with an amber mark show visa and language signals from keyword rules whose accuracy has not yet been measured.</li>' +
       (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
         'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
@@ -269,17 +269,38 @@ function noteCaveats(head){
     out.push('<div class="card-caveat cv-exp"><b>Experimental.</b> '+esc(EXPERIMENTAL_TIP)+'</div>');
   return out.join('');
 }
+/* Explanatory text that sits outside a card's .card-sub (glossary
+   descriptions, method paragraphs, footnotes under tables, and cards that are
+   nothing but prose) folds away behind the same "i". Charts, tables, maps and
+   the data lists built by script stay visible.                              */
+var FOLD_SEL = '.gloss-desc, .meth-title, .meth-body, p, .fold-text';
+function markFoldText(card){
+  var found = false;
+  card.querySelectorAll(FOLD_SEL).forEach(function(el){
+    if (el.closest('.card') !== card || el.closest('.card-sub, .card-head')) return;
+    el.classList.add('fold-text'); found = true;
+  });
+  Array.prototype.forEach.call(card.children, function(ch){
+    if (ch.classList.contains('fold-text')) { found = true; return; }
+    if (ch.matches('.card-head, .card-sub, [id], table, svg, canvas, iframe, img, select, .gloss-block, .grid-2, .grid-3')) return;
+    if (ch.querySelector('table, svg, canvas, iframe, img, select, button, input, .card, [id], .gloss-block')) return;
+    if ((ch.textContent || '').replace(/\s+/g, ' ').trim().length < 150) return;
+    ch.classList.add('fold-text'); found = true;
+  });
+  return found;
+}
 function initCardNotes(scope){
   (scope||document).querySelectorAll('.card').forEach(function(card){
     var head = card.querySelector(':scope > .card-head');
     if (!head) return;
     var sub = card.querySelector(':scope > .card-sub');
     var caveats = noteCaveats(head);
-    if (!sub && !caveats) return;
-    if (!sub){ sub = document.createElement('div'); sub.className = 'card-sub'; head.insertAdjacentElement('afterend', sub); }
+    var folds = markFoldText(card);
+    if (!sub && !caveats && !folds) return;
+    if (!sub && caveats){ sub = document.createElement('div'); sub.className = 'card-sub'; head.insertAdjacentElement('afterend', sub); }
     if (caveats && !sub.querySelector('.card-caveat')) sub.insertAdjacentHTML('afterbegin', caveats);
     card.classList.add('has-note');
-    if (!sub.id) sub.id = 'note-' + Math.random().toString(36).slice(2, 9);
+    if (sub && !sub.id) sub.id = 'note-' + Math.random().toString(36).slice(2, 9);
     if (head.querySelector('.info-btn')) return;          /* already wired */
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -287,10 +308,10 @@ function initCardNotes(scope){
     btn.textContent = 'i';
     btn.title = 'About this chart';
     btn.setAttribute('aria-label', 'About this chart');
-    btn.setAttribute('aria-controls', sub.id);
+    if (sub) btn.setAttribute('aria-controls', sub.id);
     btn.setAttribute('aria-expanded', card.classList.contains('note-open') ? 'true' : 'false');
     btn.addEventListener('click', function(e){
-      e.stopPropagation();
+      e.preventDefault(); e.stopPropagation();
       var open = !card.classList.contains('note-open');
       card.classList.toggle('note-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -298,13 +319,27 @@ function initCardNotes(scope){
     head.appendChild(btn);
   });
 }
+/* The "i" in the Data notes panel opens (or closes) every note on the tab
+   that is showing. */
+document.addEventListener('click', function(e){
+  var all = e.target.closest && e.target.closest('.info-all');
+  if (!all) return;
+  e.preventDefault(); e.stopPropagation();
+  var tab = document.querySelector('.tab-panel.active') || document;
+  var cards = [].slice.call(tab.querySelectorAll('.card.has-note')).filter(function(c){ return c.offsetParent; });
+  var boxes = [].slice.call(tab.querySelectorAll('.box-fold')).filter(function(b){ return b.offsetParent; });
+  var open = cards.some(function(c){ return !c.classList.contains('note-open'); }) ||
+             boxes.some(function(b){ return !b.classList.contains('box-open'); });
+  cards.forEach(function(c){ c.classList.toggle('note-open', open); var b = c.querySelector(':scope > .card-head .info-btn'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+  boxes.forEach(function(x){ x.classList.toggle('box-open', open); var b = x.querySelector(':scope > .info-btn'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+});
 /* Long intro boxes at the top of a tab (insight, note and alert boxes over
    about two lines) are trimmed to their first line, with an "i" to open the
    rest. Short findings stay fully visible, and so does any box marked
    data-keep-open (the Overview "Key finding" and the Regional coverage line). */
 var BOX_FOLD_CHARS = 200;
 function initBoxNotes(scope){
-  (scope||document).querySelectorAll('.insight-box, .note-box, .alert-box').forEach(function(box){
+  (scope||document).querySelectorAll('.insight-box, .note-box, .alert-box, .fold-box').forEach(function(box){
     if (box.closest('.data-note') || box.hasAttribute('data-keep-open')) return;
     var btn = box.querySelector(':scope > .info-btn');
     var long = (box.textContent || '').replace(/\s+/g,' ').trim().length > BOX_FOLD_CHARS;
@@ -1900,7 +1935,7 @@ function populateVisaExtract(scope){
           '</td></tr>';
       });
       out+='</tbody></table>';
-      out+='<div style="padding:12px 14px;font-size:11px;color:#7A9C9C;border-top:1px solid #E4EEEE">'+
+      out+='<div class="fold-text" style="padding:12px 14px;font-size:11px;color:#7A9C9C;border-top:1px solid #E4EEEE">'+
         'A low signal share is expected and meaningful: German employers rarely spell out visa sponsorship in job ads even where demand is acute, which is precisely the recruitment-infrastructure gap GATI works to close. Counts reflect postings passing the current header filters.</div>';
       host.innerHTML=out;
     });

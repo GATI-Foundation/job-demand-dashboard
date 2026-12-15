@@ -237,6 +237,11 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .card.has-note:not(.note-open) > .card-sub{font-size:0;line-height:0;padding-bottom:6px;max-width:none}
 .card.has-note:not(.note-open) > .card-sub .cls-tag{font-size:11px;line-height:1.5;margin-top:2px}
 .card.has-note:not(.note-open) > .card-sub:not(:has(.cls-tag)){display:none}
+/* Folded notes hide every child element except the classification line, so
+   text with its own font size (links, bold, inline styles) cannot show through. */
+.card.has-note:not(.note-open) > .card-sub > :not(.cls-tag){display:none}
+.card.has-note:not(.note-open) .fold-text{display:none !important}
+.info-all{cursor:pointer}
 .card.has-note.note-open > .card-sub{background:#F6FAFA;border-top:1px dashed #D4E5E5;border-bottom:1px dashed #D4E5E5;
   margin:4px 0 6px;padding:8px 16px;max-width:none}
 .card-caveat{margin-bottom:6px;padding-left:8px;border-left:3px solid #DCCFF0;color:#4E4566}
