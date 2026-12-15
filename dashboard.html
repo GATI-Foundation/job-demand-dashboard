@@ -10,8 +10,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<link rel="stylesheet" href="assets/css/dashboard.css?v=20261204-5">
-<link rel="stylesheet" href="assets/css/footer.css?v=20261204-5">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=20261215-1">
+<link rel="stylesheet" href="assets/css/footer.css?v=20261215-1">
 </head>
 <body>
 
@@ -94,7 +94,7 @@
     <div class="kpi-card"><div class="kpi-accent" style="background:#0F5B5A"></div><div class="kpi-body" id="kpi-geo"></div></div>
   </div>
 
-  <div id="ov-alert" class="alert-box"></div>
+  <div id="ov-alert" class="alert-box" data-keep-open></div>
 
   <div class="card card-t">
     <div class="card-head">Top 10 Roles by Demand Share</div>
@@ -141,7 +141,7 @@
 
 <!-- ====== REGIONAL MAP ====== -->
 <section id="tab-regional" class="tab-panel" hidden>
-  <div class="insight-box" id="geo-insight">Loading geographic data…</div>
+  <div class="insight-box" id="geo-insight" data-keep-open>Loading geographic data…</div>
   <div class="grid-map">
     <div class="card card-t" style="overflow:hidden">
       <div class="card-head" id="map-head" data-unvalidated>Job Postings Across Germany</div>
@@ -168,12 +168,9 @@
 
 <!-- ====== JOB TITLES ====== -->
 <section id="tab-explorer" class="tab-panel" hidden>
-  <div class="note-box" id="explorer-note">
-    The job titles employers use most often, counted across the postings that pass the header filters. Only titles and counts are shown: the dashboard publishes no employer names, links or posting text.
-  </div>
   <div class="card card-b">
     <div class="card-head">Top 25 Advertised Job Titles</div>
-    <div class="card-sub">The job titles employers use most often across the sector, with the number of postings, the ISCO-4 occupation each title was classified into, and the employer sector that advertises it most.</div>
+    <div class="card-sub">The job titles employers use most often across the sector, with the number of postings, the ISCO-4 occupation each title was classified into, and the employer sector that advertises it most. Only titles and counts are shown: the dashboard publishes no employer names, links or posting text.</div>
     <div class="tbl-wrap" id="tier-title-table"></div>
   </div>
 </section>
@@ -293,12 +290,12 @@
   </div>
 </footer>
 
-<script src="assets/js/sectors.js?v=20261204-5"></script>
-<script src="assets/js/data-loader.js?v=20261204-5"></script>
-<script src="assets/js/requirements-extractor.js?v=20261204-5"></script>
-<script src="assets/js/role-meta.js?v=20261204-5"></script>
-<script src="assets/js/chart-kit.js?v=20261204-5"></script>
-<script src="assets/js/dashboard.js?v=20261204-5"></script>
+<script src="assets/js/sectors.js?v=20261215-1"></script>
+<script src="assets/js/data-loader.js?v=20261215-1"></script>
+<script src="assets/js/requirements-extractor.js?v=20261215-1"></script>
+<script src="assets/js/role-meta.js?v=20261215-1"></script>
+<script src="assets/js/chart-kit.js?v=20261215-1"></script>
+<script src="assets/js/dashboard.js?v=20261215-1"></script>
 
 <!-- Back-to-top button -->
 <style>
