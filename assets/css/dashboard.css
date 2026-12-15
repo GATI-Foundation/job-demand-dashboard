@@ -247,4 +247,11 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .box-fold .box-btn{position:absolute;right:12px;top:11px;margin:0}
 .note-box .box-btn{color:#8F6207;background:#FFF6E0;border-color:#F0D48A}
 .alert-box .box-btn{color:#A3382A;background:#FDF1EE;border-color:#F1C5BC}
+/* Validation tab: embedded Cedefop / ELA EURES dashboard */
+.val-body{padding:6px 16px 12px}
+.val-frame{overflow:auto;border:1px solid #E4EEEE;border-radius:8px;background:#fff}
+.val-viz{display:block;width:100%;min-width:1100px;height:830px;border:0}
+.val-links{margin-top:8px;font-size:11px;color:#7A9C9C}
+.val-links a{color:#1A7B7A;font-weight:600;text-decoration:none}
+.val-links a:hover{text-decoration:underline}
 @media (max-width:900px){ .dn-grid{grid-template-columns:1fr} .data-note{margin:12px 14px 0} }
