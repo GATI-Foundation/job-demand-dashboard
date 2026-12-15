@@ -222,10 +222,29 @@ body{font-family:'Outfit',sans-serif;background:#F2F6F6;color:#0F2E2E;font-size:
 .dn-side ul{margin:0;padding-left:16px}
 .dn-side li{margin:3px 0}
 .data-note .db-snap{margin:0;padding:8px 0 0;border-left:none;border-top:1px solid #E4EEEE;min-width:0}
-/* small "i" markers on card headings; the explanation is in the tooltip and in Data notes */
-.rel-tag,.exp-tag{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:7px;border-radius:50%;
-  font:700 10px/1 Georgia,serif;font-style:italic;vertical-align:1px;cursor:help}
-.rel-tag{color:#7A5AA6;background:#F3EEFA;border:1px solid #DCCFF0}
-.exp-tag{color:#8F6207;background:#FFF6E0;border:1px solid #F0D48A}
-.dn-side .rel-tag,.dn-side .exp-tag{margin-left:0;vertical-align:-2px}
+/* ---- chart notes: explanation folded behind an "i" next to each chart title ---- */
+.info-btn{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:8px;padding:0;border-radius:50%;
+  font:italic 700 11px/1 Georgia,serif;color:#1A7B7A;background:#EEF6F6;border:1px solid #C9E0E0;
+  vertical-align:1px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.info-btn:hover,.note-open > .card-head .info-btn{background:#1A7B7A;color:#fff;border-color:#1A7B7A}
+.info-btn:focus-visible{outline:2px solid #1A7B7A;outline-offset:2px}
+.info-btn.info-rel{color:#7A5AA6;background:#F3EEFA;border-color:#DCCFF0}
+.info-btn.info-rel:hover,.note-open > .card-head .info-btn.info-rel{background:#7A5AA6;color:#fff;border-color:#7A5AA6}
+.info-btn.info-exp{color:#8F6207;background:#FFF6E0;border-color:#F0D48A}
+.info-btn.info-exp:hover,.note-open > .card-head .info-btn.info-exp{background:#B98410;color:#fff;border-color:#B98410}
+.info-demo{cursor:default;margin:0 2px;vertical-align:-3px}
+/* folded: only the classification line stays; the explanation shows when opened */
+.card.has-note:not(.note-open) > .card-sub{font-size:0;line-height:0;padding-bottom:6px;max-width:none}
+.card.has-note:not(.note-open) > .card-sub .cls-tag{font-size:11px;line-height:1.5;margin-top:2px}
+.card.has-note:not(.note-open) > .card-sub:not(:has(.cls-tag)){display:none}
+.card.has-note.note-open > .card-sub{background:#F6FAFA;border-top:1px dashed #D4E5E5;border-bottom:1px dashed #D4E5E5;
+  margin:4px 0 6px;padding:8px 16px;max-width:none}
+.card-caveat{margin-bottom:6px;padding-left:8px;border-left:3px solid #DCCFF0;color:#4E4566}
+.card-caveat.cv-exp{border-left-color:#F0D48A;color:#6B5212}
+/* long intro boxes: one line until the "i" is clicked */
+.box-fold{position:relative;padding-right:40px}
+.box-fold:not(.box-open){display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;box-sizing:border-box;max-height:calc(1.7em + 22px);padding-bottom:0;border-bottom:11px solid transparent}
+.box-fold .box-btn{position:absolute;right:12px;top:11px;margin:0}
+.note-box .box-btn{color:#8F6207;background:#FFF6E0;border-color:#F0D48A}
+.alert-box .box-btn{color:#A3382A;background:#FDF1EE;border-color:#F1C5BC}
 @media (max-width:900px){ .dn-grid{grid-template-columns:1fr} .data-note{margin:12px 14px 0} }

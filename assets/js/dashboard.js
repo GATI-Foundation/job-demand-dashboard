@@ -243,32 +243,98 @@ function renderDataNote(){
         (lv.minor ? ', '+pct(lv.minor,lvTot)+'% to a 3-digit minor group only' : '')+
         (lv.subMajor ? ', '+pct(lv.subMajor,lvTot)+'% to a 2-digit sub-major group only' : '')+
         ' and '+pct(lv.none,lvTot)+'% have no code.</li>' : '') +
-      '<li><span class="rel-tag" aria-hidden="true">i</span> <b>Not yet validated.</b> Views with this mark split postings by state, city or employer type. '+
+      '<li><b>Chart notes.</b> Click the <span class="info-btn info-demo" aria-hidden="true">i</span> next to a chart title to read how the chart is built.</li>' +
+      '<li><span class="info-btn info-rel info-demo" aria-hidden="true">i</span> <b>Not yet validated.</b> Charts with a purple mark split postings by state, city or employer type. '+
         'They have not been checked against official statistics, and advertised demand may sit in different places from international hiring.</li>' +
-      '<li><span class="exp-tag" aria-hidden="true">i</span> <b>Experimental.</b> Visa and language signals come from keyword rules whose accuracy has not yet been measured.</li>' +
+      '<li><span class="info-btn info-exp info-demo" aria-hidden="true">i</span> <b>Experimental.</b> Charts with an amber mark show visa and language signals from keyword rules whose accuracy has not yet been measured.</li>' +
       (advTot ? '<li><b>Recruitment agencies.</b> '+pct(agency,advTot)+'% of counted postings were placed by recruitment agencies or job aggregators. '+
         'In Germany, temporary agency work is generally closed to new workers from outside the EU (the legal position is being confirmed), '+
         'and agency postings may give the agency\u2019s office rather than the workplace.</li>' : '') +
     '</ul></div></div>';
 }
 
-/* Tag every view whose state, city or employer split is not yet validated. */
-function markUnvalidated(scope){
-  (scope||document).querySelectorAll('[data-unvalidated]').forEach(function(h){
-    if (h.querySelector('.rel-tag')) return;
-    var t = document.createElement('span');
-    t.className = 'rel-tag'; t.textContent = 'i'; t.title = 'Not yet validated. ' + UNVALIDATED_TIP;
-    t.setAttribute('role','img'); t.setAttribute('aria-label','Not yet validated');
-    h.appendChild(t);
-  });
-  (scope||document).querySelectorAll('[data-experimental]').forEach(function(h){
-    if (h.querySelector('.exp-tag')) return;
-    var t = document.createElement('span');
-    t.className = 'exp-tag'; t.textContent = 'i'; t.title = 'Experimental. ' + EXPERIMENTAL_TIP;
-    t.setAttribute('role','img'); t.setAttribute('aria-label','Experimental');
-    h.appendChild(t);
+/* ---- chart notes ------------------------------------------------------------
+   Each chart's explanation (its .card-sub) stays folded away behind an "i"
+   button next to the chart title. Clicking the button opens or closes the note.
+   The short classification line (.cls-tag) stays visible. Charts whose split by
+   state, city or employer type is not yet validated, or whose signals are
+   experimental, get that caveat at the top of their note and a coloured "i".
+   Cards are processed as they appear (static HTML, cards built by script and
+   the narrative tabs), so every chart behaves the same way.               */
+function noteCaveats(head){
+  var out = [];
+  if (head.hasAttribute('data-unvalidated'))
+    out.push('<div class="card-caveat cv-rel"><b>Not yet validated.</b> '+esc(UNVALIDATED_TIP)+'</div>');
+  if (head.hasAttribute('data-experimental'))
+    out.push('<div class="card-caveat cv-exp"><b>Experimental.</b> '+esc(EXPERIMENTAL_TIP)+'</div>');
+  return out.join('');
+}
+function initCardNotes(scope){
+  (scope||document).querySelectorAll('.card').forEach(function(card){
+    var head = card.querySelector(':scope > .card-head');
+    if (!head) return;
+    var sub = card.querySelector(':scope > .card-sub');
+    var caveats = noteCaveats(head);
+    if (!sub && !caveats) return;
+    if (!sub){ sub = document.createElement('div'); sub.className = 'card-sub'; head.insertAdjacentElement('afterend', sub); }
+    if (caveats && !sub.querySelector('.card-caveat')) sub.insertAdjacentHTML('afterbegin', caveats);
+    card.classList.add('has-note');
+    if (!sub.id) sub.id = 'note-' + Math.random().toString(36).slice(2, 9);
+    if (head.querySelector('.info-btn')) return;          /* already wired */
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'info-btn' + (head.hasAttribute('data-unvalidated') ? ' info-rel' : head.hasAttribute('data-experimental') ? ' info-exp' : '');
+    btn.textContent = 'i';
+    btn.title = 'About this chart';
+    btn.setAttribute('aria-label', 'About this chart');
+    btn.setAttribute('aria-controls', sub.id);
+    btn.setAttribute('aria-expanded', card.classList.contains('note-open') ? 'true' : 'false');
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !card.classList.contains('note-open');
+      card.classList.toggle('note-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    head.appendChild(btn);
   });
 }
+/* Long intro boxes at the top of a tab (insight, note and alert boxes over
+   about two lines) are trimmed to their first line, with an "i" to open the
+   rest. Short findings stay fully visible, and so does any box marked
+   data-keep-open (the Overview "Key finding" and the Regional coverage line). */
+var BOX_FOLD_CHARS = 200;
+function initBoxNotes(scope){
+  (scope||document).querySelectorAll('.insight-box, .note-box, .alert-box').forEach(function(box){
+    if (box.closest('.data-note') || box.hasAttribute('data-keep-open')) return;
+    var btn = box.querySelector(':scope > .info-btn');
+    var long = (box.textContent || '').replace(/\s+/g,' ').trim().length > BOX_FOLD_CHARS;
+    if (!long){ if (btn) btn.remove(); box.classList.remove('box-fold','box-open'); return; }
+    box.classList.add('box-fold');
+    if (btn) return;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'info-btn box-btn'; btn.textContent = 'i';
+    btn.title = 'Read more'; btn.setAttribute('aria-label', 'Read more');
+    btn.setAttribute('aria-expanded', box.classList.contains('box-open') ? 'true' : 'false');
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = !box.classList.contains('box-open');
+      box.classList.toggle('box-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    box.appendChild(btn);
+  });
+}
+/* Kept for the existing callers: the caveats now live in the chart notes. */
+function markUnvalidated(scope){ initCardNotes(scope); }
+/* Cards built later by script (role cards, narrative tabs) and headings whose
+   text is reset by script get their button back automatically. */
+(function watchCards(){
+  var queued = false;
+  new MutationObserver(function(){
+    if (queued) return; queued = true;
+    requestAnimationFrame(function(){ queued = false; initCardNotes(document); initBoxNotes(document); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
 
 /* Figures quoted in the narrative tabs (About & Methods) are computed from the
    loaded data rather than typed in, so they cannot drift from the files.
